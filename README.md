@@ -1,2 +1,45 @@
-# scm-academy
-Interactive supply chain management simulations and decision-support exercises.
+# SCM Academy
+
+**Kim Phuc Tran**
+
+An interactive, browser-based supply chain management laboratory for learning,
+simulation and decision support. The models combine analytical calculations with
+seeded simulations, visual explanations and practice exercises.
+
+## Run locally
+
+Download or clone this repository, then open `index.html` in a modern browser.
+No package installation, external service, account or network connection is
+required. A local web server is also supported:
+
+```bash
+python -m http.server 8000
+```
+
+Open http://localhost:8000. The interface starts with safety stock and reorder
+point calculations in English; French is also available.
+
+## Modules
+
+- Demand forecasting, trend analysis and seasonality.
+- Economic order and production quantities, quantity discounts.
+- Safety stock, reorder point and service-level scenarios.
+- Inventory flow, replenishment and cost simulation.
+- Production planning, bullwhip effect and information sharing.
+- Sourcing, ABC classification and process-network scheduling.
+- Exercises, explanations and progress tracking.
+
+The numerical models are in `js/models.js`; the exercise bank, interactive
+controls and interface are separate modules. Values represent educational
+scenarios, not forecasts or recommendations for a particular firm. Assumptions
+are shown alongside simulation results; random simulations use a configurable
+seed. Student progress is stored locally in the browser.
+
+## Numerical tests
+
+```bash
+node tests/models.test.js
+```
+
+These tests verify representative calculations and deterministic simulation
+behavior. No external dependencies are required.

@@ -1,0 +1,16 @@
+(function(){'use strict';
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang='fr', page='home';try{lang=localStorage.getItem('scm-language')||'fr';}catch(_){}if(!['fr','en'].includes(lang))lang='fr';
+const tr=v=>typeof v==='object'?(v[lang]??v.fr??''):String(v??'');
+let toastTimer;const notify=s=>{const e=$('#toast');e.textContent=s;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),4500);};
+function download(name,text,mime='text/plain;charset=utf-8'){const b=new Blob([text],{type:mime}),url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);}
+const nav=[['home','⌂','Mon parcours','My learning path'],['simulations','◫','Simulations','Simulations'],['practice','✎','Exercices','Practice'],['exam','◷','DS blancs','Mock exams'],['progress','▥','Mes progrès','My progress'],['formulas','ƒ','Formules & méthode','Formulas & method']];
+function render(){document.documentElement.lang=lang;$('#language').value=lang;$('#navigation').innerHTML=nav.map(([id,icon,fr,en])=>`<button class="nav-btn ${page===id?'active':''}" data-page="${id}" ${page===id?'aria-current="page"':''}><span class="nav-icon" aria-hidden="true">${icon}</span>${esc(lang==='fr'?fr:en)}</button>`).join('');document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
+$('#nav-label').textContent=tr({fr:'VOTRE ESPACE D’APPRENTISSAGE',en:'YOUR LEARNING SPACE'});$('#offline-label').textContent=tr({fr:'Fonctionne hors ligne',en:'Works offline'});$('#sidebar-tip').textContent=tr({fr:'Observer. Essayer. Comprendre. Recommencer avec d’autres données.',en:'Observe. Try. Understand. Repeat with new data.'});$('#projection').textContent=tr({fr:'Projection',en:'Projector mode'});$('#app-footer').textContent=tr({fr:'SCM · Laboratoire et entraînement · Calculer, vérifier, interpréter',en:'SCM · Interactive laboratory · Calculate, check, interpret'});
+const ctx={lang,bank:window.SCM_BANK,t:tr,navigate,notify,download,escape:esc};if(window.SCMLearning?.cleanup)window.SCMLearning.cleanup();if(page==='simulations')window.SCMSimulations.render($('#content'),ctx);else window.SCMLearning.render(page,$('#content'),ctx);
+try{if(window.google?.colab?.output)google.colab.output.setIframeHeight(1100,true);}catch(_){}
+}
+function navigate(next){page=next;render();window.scrollTo({top:0,behavior:'auto'});$('#content').focus({preventScroll:true});}
+$('#language').onchange=e=>{lang=e.target.value;try{localStorage.setItem('scm-language',lang);}catch(_){}render();};$('#projection').onclick=()=>{document.documentElement.classList.toggle('projection');$('#projection').setAttribute('aria-pressed',document.documentElement.classList.contains('projection'));};$('#full-screen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(_){notify(tr({fr:'Utiliser le mode Projection ou ouvrir le fichier HTML dans un onglet séparé.',en:'Use Projector mode or open the HTML file in its own tab.'}));}};
+window.SCMApp={navigate,render,getLanguage:()=>lang};render();
+})();
