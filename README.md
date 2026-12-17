@@ -6,6 +6,22 @@ An interactive, browser-based supply chain management laboratory for learning,
 simulation and decision support. The models combine analytical calculations with
 seeded simulations, visual explanations and practice exercises.
 
+## Interface previews
+
+Screenshots captured from the running offline simulator.
+
+### Safety stock and service level
+
+![Safety stock simulation with demand distribution and reorder threshold](docs/images/safety-stock.png)
+
+### Inventory flow
+
+![Inventory replenishment simulation](docs/images/inventory.png)
+
+### Bullwhip effect
+
+![Supply-chain bullwhip simulation](docs/images/bullwhip.png)
+
 ## Run locally
 
 Download or clone this repository, then open `index.html` in a modern browser.
