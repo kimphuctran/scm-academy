@@ -44,6 +44,7 @@ point calculations in English; French is also available.
 - Production planning, bullwhip effect and information sharing.
 - Sourcing, ABC classification and process-network scheduling.
 - Exercises, explanations and progress tracking.
+- Reinforcement learning and decision support (BCRL): integrated into the existing navigation under **IA & aide à la décision / RL decision support**.
 
 The numerical models are in `js/models.js`; the exercise bank, interactive
 controls and interface are separate modules. Values represent educational
@@ -64,4 +65,4 @@ behavior. No external dependencies are required.
 
 **Budgeted Counterfactual Reinforcement Learning for Interactive Supply Chain Decision Support** — Kim Phuc Tran.
 
-**Status: Under review (author/internal review; journal submission not yet confirmed).** The [research artefact](research/bcrl/) includes the three-echelon inventory environment, residual Double DQN, paired simulation evidence, finite-budget recommendation gates, reproducible evaluation and [offline interactive exercise](research/bcrl/exercises/interactive_rl.html). Results are synthetic and do not establish human learning effects.
+**Status: Under review (author/internal review; journal submission not yet confirmed).** Open `index.html` and choose **RL decision support** (English) or **IA & aide à la décision** (French). The research module is embedded in SCM Academy, without a separate application or repository; its standalone laboratory is also available for projection. The [research artefact](research/bcrl/) includes the three-echelon inventory environment, residual Double DQN, paired simulation evidence, finite-budget recommendation gates, reproducible evaluation and [offline interactive exercise](research/bcrl/exercises/interactive_rl.html). Results are synthetic and do not establish human learning effects.
