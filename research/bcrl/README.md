@@ -2,7 +2,7 @@
 
 **Kim Phuc Tran** — research artefact associated with *Budgeted Counterfactual Reinforcement Learning for Interactive Supply Chain Decision Support*.
 
-**Status: Under review (author/internal research review). Journal submission has not yet been confirmed.**
+**Status: Under review.**
 
 The project extends SCM Academy with a conservation-preserving three-echelon inventory environment, residual Double DQN, paired forecast-based evidence, finite recommendation budgets and multi-model abstention. The experiments use synthetic data only. No human-user or commercial outcome is claimed.
 
