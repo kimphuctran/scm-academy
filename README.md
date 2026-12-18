@@ -59,3 +59,9 @@ node tests/models.test.js
 
 These tests verify representative calculations and deterministic simulation
 behavior. No external dependencies are required.
+
+## Research extension: budgeted counterfactual RL
+
+**Budgeted Counterfactual Reinforcement Learning for Interactive Supply Chain Decision Support** — Kim Phuc Tran.
+
+**Status: Under review (author/internal review; journal submission not yet confirmed).** The [research artefact](research/bcrl/) includes the three-echelon inventory environment, residual Double DQN, paired simulation evidence, finite-budget recommendation gates, reproducible evaluation and [offline interactive exercise](research/bcrl/exercises/interactive_rl.html). Results are synthetic and do not establish human learning effects.
