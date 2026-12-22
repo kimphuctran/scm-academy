@@ -111,10 +111,37 @@ body.static-export {width:1600px;height:720px;margin:0;overflow:hidden;}
 .static-export #sim-results .chart-wrap {overflow:visible;}
 .static-export #sim-results .chart {display:block;width:938px;height:265px;}
 .static-export .toast,.static-export .skip-link {display:none;}
+
+body.teaching-view:not(.static-export) .sidebar{overflow-y:auto}
+body.teaching-view:not(.static-export) .topbar{flex-wrap:wrap}
+.teaching-view .nav-btn,.teaching-view .field,.teaching-view .metric,.teaching-view .learning-page,.teaching-view .btn,.teaching-view h1,.teaching-view h2{overflow-wrap:anywhere}
+.teaching-view .field-heading>label{min-width:0}
+.teaching-view #sim-module{width:100%;text-overflow:ellipsis}
+.teaching-view .section-title{flex-wrap:wrap}
+.teaching-view .learning-page .stack>*{min-width:0}
+@media(max-width:1100px){
+ body.teaching-view:not(.static-export) #content:has(#sim-module){grid-template-columns:minmax(0,1fr)}
+ body.teaching-view:not(.static-export) .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ body.teaching-view:not(.static-export) .app-shell{display:block}
+ body.teaching-view:not(.static-export) .sidebar{padding:10px 14px;gap:8px}
+ .teaching-view .nav-btn{font-size:13px;padding:8px;gap:5px}
+ .teaching-view .topbar{min-height:0;padding:12px 16px}
+ .teaching-view .topbar .eyebrow{letter-spacing:.7px}
+ body.teaching-view:not(.static-export) #content:has(#sim-module){padding:15px}
+ body.teaching-view:not(.static-export) .metric-value{font-size:21px}
+ .teaching-view .chart{min-width:460px}
+}
+@media(max-width:510px){
+ .teaching-view .parameter-grid{grid-template-columns:1fr}
+ .teaching-view .answer-row input{min-width:0}
+ .teaching-view .field input[type=file]{width:100%}
+}
 </style></head><body>
 <a class="skip-link" href="#content">Aller au contenu / Skip to content</a>
 <div class="app-shell"><aside class="sidebar"><div class="brand"><span class="brand-mark">SCM</span><div>SUPPLY CHAIN<br><small>Kim Phuc Tran</small></div></div><div class="sidebar-label" id="nav-label">VOTRE ESPACE D’APPRENTISSAGE</div><nav id="navigation" aria-label="Navigation principale"></nav><div class="sidebar-foot"><span class="online-dot"></span><span id="offline-label">Fonctionne hors ligne</span><p id="sidebar-tip">Observer. Essayer. Comprendre.<br>Recommencer avec d’autres données.</p></div></aside>
-<div class="workspace"><header class="topbar"><div><span class="eyebrow" id="course-label">COURS · 12 H CM</span><span class="course-badge" id="course-badge">FR / EN</span></div><div class="toolbar"><label class="sr-only" for="language">Langue / Language</label><select id="language"><option value="fr">Français</option><option value="en">English</option></select><button class="btn btn-outline" id="projection" aria-pressed="false">Projection</button><button class="btn btn-outline" id="full-screen" title="Plein écran / Full screen">⛶</button></div></header><main id="content" tabindex="-1"></main><footer id="app-footer">SCM · Laboratoire et entraînement · Calculer, vérifier, interpréter</footer></div></div>
+<div class="workspace"><header class="topbar"><div><span class="eyebrow" id="course-label">COURS · 12 H CM</span><span class="course-badge" id="course-badge">FR / EN / VI / NL</span></div><div class="toolbar"><label class="sr-only" for="language">Langue / Language</label><select id="language"><option value="fr" lang="fr">Français</option><option value="en" lang="en">English</option><option value="vi" lang="vi">Tiếng Việt</option><option value="nl" lang="nl">Nederlands</option></select><button class="btn btn-outline" id="projection" aria-pressed="false">Projection</button><button class="btn btn-outline" id="full-screen" title="Plein écran / Full screen">⛶</button></div></header><main id="content" tabindex="-1"></main><footer id="app-footer">SCM · Laboratoire et entraînement · Calculer, vérifier, interpréter</footer></div></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="js/bank.js"></script><script src="js/models.js"></script><script src="js/learning.js"></script><script src="js/simulations.js"></script><script src="js/app.js"></script>
 <script src="js/start.js"></script></body></html>

@@ -1,5 +1,372 @@
 (function(){'use strict';
-const bi=(fr,en)=>({fr,en}), num=(key,fr,en,value,min=0,max=1000000,step=1)=>({key,label:bi(fr,en),value,min,max,step,type:'number'}),txt=(key,fr,en,value)=>({key,label:bi(fr,en),value,type:'text'}),range=(key,fr,en,value,min,max,step=1)=>({...num(key,fr,en,value,min,max,step),type:'range'}),select=(key,fr,en,value,options)=>({key,label:bi(fr,en),value,options,type:'select'});
+const words = {
+  "Forecast demand": ["Dự báo nhu cầu", "Vraag voorspellen"],
+  "Move the historical window and compare errors on identical target dates.": ["Dịch chuyển cửa sổ dữ liệu quá khứ và so sánh sai số trên cùng các ngày dự báo.", "Verschuif het historische venster en vergelijk fouten op dezelfde doeldatums."],
+  "Data set": ["Bộ dữ liệu", "Gegevensset"],
+  "Trend": ["Xu hướng", "Trend"],
+  "Stable": ["Ổn định", "Stabiel"],
+  "Seasonality": ["Tính mùa vụ", "Seizoenspatroon"],
+  "Level shift": ["Thay đổi mức", "Niveauverschuiving"],
+  "Exam · July": ["Đề thi · tháng 7", "Examen · juli"],
+  "Exam · December": ["Đề thi · tháng 12", "Examen · december"],
+  "My data": ["Dữ liệu của tôi", "Mijn gegevens"],
+  "Demand: oldest → newest": ["Nhu cầu từ cũ → mới", "Vraag van oud → nieuw"],
+  "SMA window (periods)": ["Cửa sổ SMA (kỳ)", "SMA-venster (perioden)"],
+  "WMA weights: newest → oldest": ["Trọng số WMA từ mới → cũ", "WMA-gewichten van nieuw → oud"],
+  "Level responsiveness α": ["Độ nhạy của mức α", "Reactie van het niveau α"],
+  "Slope responsiveness β": ["Độ nhạy của độ dốc β", "Reactie van de helling β"],
+  "Random seed": ["Hạt giống ngẫu nhiên", "Startwaarde toevalsreeks"],
+  "Is a higher forecast more accurate? Why does a larger n make the forecast less responsive?": ["Dự báo cao hơn có chính xác hơn không? Vì sao tăng n làm dự báo phản ứng chậm hơn?", "Is een hogere voorspelling nauwkeuriger? Waarom reageert de voorspelling trager bij een grotere n?"],
+  "Future observations are never used. MAE and RMSE use common dates after initialisation. Three observations cannot assess all methods.": ["Không sử dụng quan sát tương lai. MAE và RMSE được so sánh trên cùng các ngày sau khởi tạo. Ba quan sát không đủ đánh giá mọi phương pháp.", "Toekomstige waarnemingen worden nooit gebruikt. MAE en RMSE worden na initialisatie op dezelfde datums vergeleken. Drie waarnemingen volstaan niet om alle methoden te beoordelen."],
+  "Trend and seasonality": ["Xu hướng và mùa vụ", "Trend en seizoenspatroon"],
+  "Turn observations into a slope or four seasonal indices.": ["Dùng số liệu quan sát để tính độ dốc hoặc bốn chỉ số mùa vụ.", "Bereken een helling of vier seizoensindices uit waarnemingen."],
+  "Method": ["Phương pháp", "Methode"],
+  "Trend line": ["Đường xu hướng", "Trendlijn"],
+  "Quarterly indices": ["Chỉ số theo quý", "Kwartaalindices"],
+  "Time series": ["Chuỗi thời gian", "Tijdreeks"],
+  "Quarters: year 1, year 2…": ["Các quý của năm 1, năm 2…", "Kwartalen van jaar 1, jaar 2…"],
+  "Annual forecast (units)": ["Dự báo năm (đơn vị)", "Jaarprognose (eenheden)"],
+  "Must seasonal indices change when the annual forecast changes?": ["Khi dự báo năm thay đổi, các chỉ số mùa vụ có nhất thiết thay đổi không?", "Moeten seizoensindices veranderen als de jaarprognose verandert?"],
+  "R² measures historical fit, not future accuracy or causality. Seasonal indices allocate an independently supplied annual total.": ["R² đo mức khớp dữ liệu quá khứ, không đo độ chính xác tương lai hay quan hệ nhân quả. Các chỉ số mùa vụ phân bổ tổng năm được cung cấp riêng.", "R² meet de historische passing en zegt niets over toekomstige nauwkeurigheid of causaliteit. Seizoensindices verdelen een afzonderlijk opgegeven jaartotaal."],
+  "Economic quantity · EOQ / EPQ": ["Lượng kinh tế · EOQ / EPQ", "Economische hoeveelheid · EOQ / EPQ"],
+  "See the trade-off between frequent orders and high average stock.": ["Xem sự đánh đổi giữa đặt hàng thường xuyên và tồn kho trung bình cao.", "Bekijk de afweging tussen vaak bestellen en een hoge gemiddelde voorraad."],
+  "Model": ["Mô hình", "Model"],
+  "EOQ: instantaneous receipt": ["EOQ · nhận hàng tức thời", "EOQ · onmiddellijke ontvangst"],
+  "EPQ: gradual production": ["EPQ · sản xuất dần", "EPQ · geleidelijke productie"],
+  "Demand D (units/year)": ["Nhu cầu D (đơn vị/năm)", "Vraag D (eenheden/jaar)"],
+  "Ordering K (€/order)": ["Chi phí đặt hàng K (€/đơn)", "Bestelkosten K (€/bestelling)"],
+  "Holding h (€/unit/year)": ["Lưu kho h (€/đơn vị/năm)", "Voorraadkosten h (€/eenheid/jaar)"],
+  "Pack multiple (units)": ["Bội số đóng gói (đơn vị)", "Verpakkingsveelvoud (eenheden)"],
+  "EPQ production p (units/day)": ["Tốc độ sản xuất EPQ p (đơn vị/ngày)", "EPQ-productie p (eenheden/dag)"],
+  "Working days per year": ["Ngày làm việc mỗi năm", "Werkdagen per jaar"],
+  "Does doubling D double Q*? Compare the costs of the neighbouring feasible batches.": ["Tăng D gấp đôi có làm Q* tăng gấp đôi không? So sánh chi phí của hai cỡ lô khả thi lân cận.", "Verdubbelt Q* als D verdubbelt? Vergelijk de kosten van de twee aangrenzende haalbare partijen."],
+  "Deterministic demand and constant costs. The selected batch minimises cost among neighbouring pack multiples. EPQ requires p > d with consistent time units.": ["Nhu cầu tất định, chi phí không đổi. Lô chọn có chi phí thấp nhất trong các bội số đóng gói lân cận. EPQ yêu cầu p > d và cùng đơn vị thời gian.", "Deterministische vraag en constante kosten. De gekozen partij kost het minst van de nabije verpakkingsveelvouden. EPQ vereist p > d met gelijke tijdseenheden."],
+  "Safety stock and service": ["Tồn kho an toàn và mức phục vụ", "Veiligheidsvoorraad en service"],
+  "Simulate 12,000 lead-time periods to understand σ√L and the reorder threshold.": ["Mô phỏng 12.000 khoảng thời gian giao hàng để hiểu σ√L và ngưỡng đặt hàng lại.", "Simuleer 12.000 levertijden om σ√L en het bestelpunt te begrijpen."],
+  "Assumptions": ["Giả định", "Aannames"],
+  "Independent days, fixed lead": ["Các ngày độc lập, thời gian giao cố định", "Onafhankelijke dagen, vaste levertijd"],
+  "AR(1) correlated days": ["Các ngày tương quan AR(1)", "AR(1)-gecorreleerde dagen"],
+  "Random integer lead": ["Thời gian giao ngẫu nhiên nguyên ngày", "Willekeurig geheel aantal leverdagen"],
+  "Mean μ (units/day)": ["Trung bình μ (đơn vị/ngày)", "Gemiddelde μ (eenheden/dag)"],
+  "Standard deviation σ (units/day)": ["Độ lệch chuẩn σ (đơn vị/ngày)", "Standaardafwijking σ (eenheden/dag)"],
+  "Lead L (days)": ["Thời gian giao L (ngày)", "Levertijd L (dagen)"],
+  "Target cycle service": ["Mức phục vụ chu kỳ mục tiêu", "Beoogde cyclusservice"],
+  "Correlation ρ (AR mode)": ["Tương quan ρ (chế độ AR)", "Correlatie ρ (AR-modus)"],
+  "Random lead: ± days": ["Thời gian giao ngẫu nhiên ± ngày", "Willekeurige levertijd ± dagen"],
+  "Simulation seed": ["Hạt giống mô phỏng", "Startwaarde simulatie"],
+  "What happens to coverage when days are correlated but the independence-based threshold is retained?": ["Độ bao phủ thay đổi ra sao khi các ngày có tương quan nhưng giữ ngưỡng tính theo giả định độc lập?", "Wat gebeurt er met de dekking als dagen gecorreleerd zijn en de grens op basis van onafhankelijkheid blijft gelden?"],
+  "Cycle service is P(lead-time demand ≤ R), not fill rate. Normal demands are not truncated. With a random lead time, compare the normal approximation with simulation.": ["Mức phục vụ chu kỳ là P(nhu cầu trong thời gian giao ≤ R), khác với tỷ lệ đáp ứng ngay. Nhu cầu phân phối chuẩn không bị cắt. Khi thời gian giao ngẫu nhiên, hãy so sánh xấp xỉ chuẩn với mô phỏng.", "Cyclusservice is P(vraag tijdens levertijd ≤ R) en verschilt van de direct geleverde fractie. Normaal verdeelde vraag wordt niet afgekapt. Vergelijk bij willekeurige levertijd de normale benadering met de simulatie."],
+  "Operate an inventory system": ["Vận hành hệ thống tồn kho", "Een voorraadsysteem beheren"],
+  "Track receipts, inventory position and units served immediately.": ["Theo dõi nhập hàng, vị thế tồn kho và số đơn vị đáp ứng ngay.", "Volg ontvangsten, voorraadpositie en direct geleverde eenheden."],
+  "Batch Q (units)": ["Cỡ lô Q (đơn vị)", "Partijgrootte Q (eenheden)"],
+  "Threshold R (units)": ["Ngưỡng R (đơn vị)", "Bestelpunt R (eenheden)"],
+  "Mean daily demand": ["Nhu cầu bình quân ngày", "Gemiddelde dagvraag"],
+  "Daily standard deviation": ["Độ lệch chuẩn ngày", "Dagelijkse standaardafwijking"],
+  "Horizon, including 30 warm-up days": ["Thời hạn, gồm 30 ngày khởi động", "Horizon inclusief 30 opwarmdagen"],
+  "Common seed for comparisons": ["Hạt giống chung để so sánh", "Gelijke startwaarde voor vergelijking"],
+  "For identical demand, does increasing Q always eliminate shortages? Also change R.": ["Với cùng nhu cầu, tăng Q có luôn loại bỏ thiếu hàng không? Hãy thử thay đổi cả R.", "Voorkomt een grotere Q bij gelijke vraag altijd tekorten? Wijzig ook R."],
+  "Daily review: receive, clear backlog, order, then demand. An order at the start of day t arrives at the start of t+L. Rounded normal demand clipped at zero. Costs: K=€50, h=€3/unit/year, 250 days/year.": ["Mỗi ngày lần lượt nhận hàng, giải quyết tồn đọng, đặt hàng rồi đáp ứng nhu cầu. Đơn đặt đầu ngày t đến đầu ngày t+L. Nhu cầu chuẩn được làm tròn và chặn dưới ở 0. Chi phí K=50 €, h=3 €/đơn vị/năm, 250 ngày/năm.", "Dagelijks eerst ontvangen, achterstand wegwerken, bestellen en dan de vraag verwerken. Een bestelling aan het begin van dag t komt begin t+L aan. Normale vraag wordt afgerond en begrensd op minimaal nul. Kosten K=€50, h=€3/eenheid/jaar, 250 dagen/jaar."],
+  "Plan production": ["Lập kế hoạch sản xuất", "Productie plannen"],
+  "Compare level and chase plans under a capacity constraint.": ["So sánh kế hoạch sản xuất ổn định và bám sát nhu cầu khi công suất có hạn.", "Vergelijk constante en vraagvolgende productie bij beperkte capaciteit."],
+  "Demand by period": ["Nhu cầu mỗi kỳ", "Vraag per periode"],
+  "Level production": ["Sản xuất ổn định", "Constante productie"],
+  "Capacity per period": ["Công suất mỗi kỳ", "Capaciteit per periode"],
+  "Initial inventory": ["Tồn kho ban đầu", "Beginvoorraad"],
+  "Previous production": ["Sản lượng kỳ trước", "Vorige productie"],
+  "Cost per ending unit per period": ["Chi phí mỗi đơn vị tồn cuối kỳ", "Kosten per eenheid eindvoorraad per periode"],
+  "Cost per unit of production change": ["Chi phí mỗi đơn vị thay đổi sản lượng", "Kosten per eenheid productiewijziging"],
+  "Can a cheaper plan be selected if it exceeds capacity?": ["Có thể chọn kế hoạch rẻ hơn nếu vượt công suất không?", "Mag een goedkoper plan worden gekozen als het de capaciteit overschrijdt?"],
+  "Infeasible plans are not ranked as economical. The calculation excludes per-unit production costs, identical for this example.": ["Kế hoạch không khả thi không được xếp hạng theo hiệu quả chi phí. Phép tính bỏ qua chi phí sản xuất mỗi đơn vị vì chi phí này như nhau trong ví dụ.", "Onhaalbare plannen krijgen geen kostenrangschikking. De berekening laat de productiekosten per eenheid weg omdat ze hier gelijk zijn."],
+  "Discounts and total cost": ["Chiết khấu và tổng chi phí", "Kortingen en totale kosten"],
+  "Compare price tiers including purchasing, ordering and holding.": ["So sánh các bậc giá khi tính cả chi phí mua, đặt hàng và lưu kho.", "Vergelijk prijsschijven inclusief inkoop-, bestel- en voorraadkosten."],
+  "Annual demand D": ["Nhu cầu năm D", "Jaarvraag D"],
+  "Cost per order K (€)": ["Chi phí mỗi đơn K (€)", "Kosten per bestelling K (€)"],
+  "Annual holding rate i": ["Tỷ lệ chi phí lưu kho năm i", "Jaarlijks voorraadkostenpercentage i"],
+  "Prices: Q<1000; 1000–1999; ≥2000": ["Giá theo Q<1000, 1000–1999, ≥2000", "Prijzen bij Q<1000, 1000–1999, ≥2000"],
+  "Why can the lowest unit price give a higher total cost?": ["Vì sao đơn giá thấp nhất có thể dẫn đến tổng chi phí cao hơn?", "Waarom kan de laagste eenheidsprijs hogere totale kosten geven?"],
+  "All-units discounts, not incremental discounts. Check the feasible quantity in each tier before comparing annual costs.": ["Chiết khấu áp dụng cho toàn bộ đơn hàng, không lũy tiến. Kiểm tra lượng khả thi ở mỗi bậc trước khi so sánh chi phí năm.", "De korting geldt voor alle eenheden en is niet progressief. Controleer per schijf de haalbare hoeveelheid voordat u jaarkosten vergelijkt."],
+  "Propagation of orders": ["Lan truyền đơn hàng", "Doorwerking van bestellingen"],
+  "Observe how an ordering rule transforms the demand signal.": ["Quan sát cách quy tắc đặt hàng biến đổi tín hiệu nhu cầu.", "Bekijk hoe een bestelregel het vraagsignaal verandert."],
+  "Actors’ forecasting": ["Dự báo của các bên", "Voorspelling per schakel"],
+  "Immediate customer orders": ["Đơn hàng của khách trực tiếp", "Bestellingen van de directe klant"],
+  "Shared final sales": ["Chia sẻ doanh số bán cuối", "Gedeelde eindverkopen"],
+  "Forecast window": ["Cửa sổ dự báo", "Voorspellingsvenster"],
+  "Lead time in the target": ["Thời gian giao trong mức mục tiêu", "Levertijd in de doelwaarde"],
+  "Demand noise: σ": ["Nhiễu nhu cầu σ", "Vraagruis σ"],
+  "Increase on day 61": ["Mức tăng ngày 61", "Toename op dag 61"],
+  "Final-sales seed": ["Hạt giống doanh số cuối", "Startwaarde eindverkopen"],
+  "Does sales sharing reduce amplification for every setting? Compare with a fixed seed.": ["Chia sẻ doanh số có giảm khuếch đại ở mọi thiết lập không? So sánh với cùng hạt giống.", "Vermindert het delen van verkopen de versterking bij elke instelling? Vergelijk met een vaste startwaarde."],
+  "Signal-propagation model without physical flows or capacity. Ratios are measured after 30 warm-up days and are not a universal guarantee.": ["Mô hình lan truyền tín hiệu không xét dòng vật chất hay công suất. Các tỷ số đo sau 30 ngày khởi động không bảo đảm kết quả chung cho mọi trường hợp.", "Dit model beschrijft signaaloverdracht zonder fysieke stromen of capaciteit. De verhoudingen worden na 30 opwarmdagen gemeten en geven geen algemene garantie."],
+  "Choose a supplier": ["Chọn nhà cung cấp", "Een leverancier kiezen"],
+  "Separate a minimum quality requirement from a compensatory score.": ["Tách yêu cầu chất lượng tối thiểu khỏi điểm số cho phép bù trừ.", "Scheid een minimale kwaliteitseis van een compenserende score."],
+  "Weights: quality, cost, lead time": ["Trọng số chất lượng, chi phí, thời gian giao", "Gewichten voor kwaliteit, kosten, levertijd"],
+  "Ratings A: quality, cost, lead time": ["Điểm A về chất lượng, chi phí, thời gian giao", "Scores A voor kwaliteit, kosten, levertijd"],
+  "Ratings B: quality, cost, lead time": ["Điểm B về chất lượng, chi phí, thời gian giao", "Scores B voor kwaliteit, kosten, levertijd"],
+  "Minimum quality rating": ["Điểm chất lượng tối thiểu", "Minimale kwaliteitsscore"],
+  "Can a good price offset quality below the required minimum?": ["Giá tốt có thể bù cho chất lượng dưới chuẩn tối thiểu không?", "Kan een goede prijs kwaliteit onder het vereiste minimum compenseren?"],
+  "All ratings use 1 to 5 with 5 = best, including cost and lead time. Weights are normalised. Quality eligibility is checked before ranking.": ["Mọi điểm từ 1 đến 5, với 5 là tốt nhất, kể cả chi phí và thời gian giao. Trọng số được chuẩn hóa. Kiểm tra điều kiện chất lượng trước khi xếp hạng.", "Alle scores lopen van 1 tot 5 met 5 als beste, ook voor kosten en levertijd. De gewichten worden genormaliseerd. Toets de kwaliteitseis vóór rangschikking."],
+  "Classify items · ABC": ["Phân loại mặt hàng · ABC", "Artikelen indelen · ABC"],
+  "Distinguish unit price from annual consumption value.": ["Phân biệt đơn giá với giá trị tiêu thụ hằng năm.", "Onderscheid eenheidsprijs van jaarlijkse verbruikswaarde."],
+  "Unit prices of items": ["Đơn giá các mặt hàng", "Eenheidsprijzen van artikelen"],
+  "Corresponding annual demand": ["Nhu cầu năm tương ứng", "Bijbehorende jaarvraag"],
+  "Can a low-price item belong to class A?": ["Mặt hàng giá thấp có thể thuộc nhóm A không?", "Kan een goedkoop artikel in klasse A vallen?"],
+  "Thresholds: 80% and 95%. An item crossing a threshold stays in the class it completes. Annual value is not technical criticality.": ["Ngưỡng 80% và 95%. Mặt hàng vượt ngưỡng vẫn thuộc nhóm mà nó hoàn tất. Giá trị năm không phản ánh mức độ trọng yếu kỹ thuật.", "Drempels van 80% en 95%. Een artikel dat een grens overschrijdt blijft in de klasse die het afsluit. Jaarwaarde zegt niets over technisch belang."],
+  "Parallel operations": ["Công đoạn song song", "Parallelle bewerkingen"],
+  "Identify what blocks the start of assembly.": ["Xác định yếu tố cản trở bắt đầu lắp ráp.", "Bepaal wat de start van de assemblage blokkeert."],
+  "Cutting (days)": ["Cắt (ngày)", "Snijden (dagen)"],
+  "Trims (days)": ["Phụ liệu (ngày)", "Fournituren (dagen)"],
+  "Assembly (days)": ["Lắp ráp (ngày)", "Assemblage (dagen)"],
+  "Delivery (days)": ["Giao hàng (ngày)", "Levering (dagen)"],
+  "Does reducing cutting from 2 to 1 day speed up delivery? What about trims from 3 to 2?": ["Rút ngắn thời gian cắt từ 2 ngày xuống 1 có giúp giao sớm hơn không? Còn phụ liệu từ 3 ngày xuống 2 thì sao?", "Versnelt de levering als het snijden van 2 naar 1 dag gaat? En als fournituren van 3 naar 2 dagen gaan?"],
+  "Preparations start together; assembly waits for both. Shared resources and additional waiting are not modelled.": ["Hai khâu chuẩn bị bắt đầu cùng lúc. Lắp ráp phải chờ cả hai. Mô hình không xét tài nguyên chung hay thời gian chờ thêm.", "De voorbereidingen beginnen tegelijk. Assemblage wacht op beide. Gedeelde middelen en extra wachttijd zijn buiten beschouwing gelaten."],
+  "Use space-separated numbers with a decimal point.": ["Nhập các số cách nhau bằng khoảng trắng, dùng dấu chấm thập phân.", "Scheid getallen met spaties en gebruik een decimale punt."],
+  "Value outside allowed range: ": ["Giá trị ngoài phạm vi cho phép · ", "Waarde buiten toegestaan bereik · "],
+  "Enter exactly three tier prices.": ["Nhập đúng ba mức giá.", "Voer precies drie prijzen in."],
+  "Theoretical Q* (units)": ["Cỡ lô lý thuyết Q* (đơn vị)", "Theoretische Q* (eenheden)"],
+  "Selected Q (units)": ["Cỡ lô đã chọn Q (đơn vị)", "Gekozen Q (eenheden)"],
+  "Relevant annual cost (€)": ["Chi phí năm liên quan (€)", "Relevante jaarkosten (€)"],
+  "Ordering (€/year)": ["Đặt hàng (€/năm)", "Bestellen (€/jaar)"],
+  "Holding (€/year)": ["Lưu kho (€/năm)", "Voorraad (€/jaar)"],
+  "Orders per year": ["Số đơn mỗi năm", "Bestellingen per jaar"],
+  "Mean inventory (units)": ["Tồn kho trung bình (đơn vị)", "Gemiddelde voorraad (eenheden)"],
+  "Safety stock (units)": ["Tồn kho an toàn (đơn vị)", "Veiligheidsvoorraad (eenheden)"],
+  "Continuous threshold (units)": ["Ngưỡng liên tục (đơn vị)", "Continue grens (eenheden)"],
+  "Integer threshold R (units)": ["Ngưỡng nguyên R (đơn vị)", "Geheel bestelpunt R (eenheden)"],
+  "Lead-time standard deviation (units)": ["Độ lệch chuẩn trong thời gian giao (đơn vị)", "Standaardafwijking tijdens levertijd (eenheden)"],
+  "One-sided quantile z": ["Phân vị một phía z", "Eenzijdig kwantiel z"],
+  "Simulated coverage of R": ["Độ bao phủ mô phỏng của R", "Gesimuleerde dekking van R"],
+  "Coverage of iid threshold": ["Độ bao phủ ngưỡng iid", "Dekking van iid-grens"],
+  "Immediate fill rate": ["Tỷ lệ đáp ứng ngay", "Direct geleverde fractie"],
+  "Days with no new shortage": ["Ngày không phát sinh thiếu hàng", "Dagen zonder nieuw tekort"],
+  "Final backlog (units)": ["Tồn đọng cuối kỳ (đơn vị)", "Eindachterstand (eenheden)"],
+  "Holding after warmup (€)": ["Lưu kho sau khởi động (€)", "Voorraad na opwarming (€)"],
+  "Ordering after warmup (€)": ["Đặt hàng sau khởi động (€)", "Bestellen na opwarming (€)"],
+  "Total time (days)": ["Tổng thời gian (ngày)", "Totale tijd (dagen)"],
+  "Cutting float (days)": ["Dự trữ thời gian cắt (ngày)", "Speling snijden (dagen)"],
+  "Trims float (days)": ["Dự trữ thời gian phụ liệu (ngày)", "Speling fournituren (dagen)"],
+  "Time if all tasks were sequential": ["Thời gian nếu làm tuần tự", "Tijd bij opeenvolgende taken"],
+  "Intercept a": ["Hệ số chặn a", "Asafsnede a"],
+  "Slope b (units/period)": ["Độ dốc b (đơn vị/kỳ)", "Helling b (eenheden/periode)"],
+  "Historical fit R²": ["Mức khớp quá khứ R²", "Historische passing R²"],
+  "Next forecast (units)": ["Dự báo kế tiếp (đơn vị)", "Volgende voorspelling (eenheden)"],
+  "Sum of indices": ["Tổng các chỉ số", "Som van indices"],
+  "Total forecast (units)": ["Tổng dự báo (đơn vị)", "Totale prognose (eenheden)"],
+  "Level-plan cost (€)": ["Chi phí kế hoạch ổn định (€)", "Kosten constant plan (€)"],
+  "Chase-plan cost (€)": ["Chi phí kế hoạch bám nhu cầu (€)", "Kosten vraagvolgend plan (€)"],
+  "Level plan feasible": ["Kế hoạch ổn định khả thi", "Constant plan haalbaar"],
+  "Chase plan feasible": ["Kế hoạch bám nhu cầu khả thi", "Vraagvolgend plan haalbaar"],
+  "Selected price (€/unit)": ["Giá đã chọn (€/đơn vị)", "Gekozen prijs (€/eenheid)"],
+  "Supplier A score / 5": ["Điểm nhà cung cấp A / 5", "Score leverancier A / 5"],
+  "Supplier B score / 5": ["Điểm nhà cung cấp B / 5", "Score leverancier B / 5"],
+  "A eligible": ["A đủ điều kiện", "A toegelaten"],
+  "B eligible": ["B đủ điều kiện", "B toegelaten"],
+  "Eligible choice": ["Lựa chọn đủ điều kiện", "Toelaatbare keuze"],
+  "Naive": ["Dự báo ngây thơ", "Naïef"],
+  "Moving average · SMA": ["Trung bình trượt · SMA", "Voortschrijdend gemiddelde · SMA"],
+  "Weighted average · WMA": ["Trung bình có trọng số · WMA", "Gewogen gemiddelde · WMA"],
+  "Simple smoothing · SES": ["San bằng mũ đơn · SES", "Enkelvoudige afvlakking · SES"],
+  "Holt (level + slope)": ["Holt (mức + độ dốc)", "Holt (niveau + helling)"],
+  "Final sales": ["Bán cuối", "Eindverkopen"],
+  "Retailer orders": ["Đơn bán lẻ", "Winkelorders"],
+  "Factory orders": ["Đơn nhà máy", "Fabrieksorders"],
+  "Supplier orders": ["Đơn nhà cung cấp", "Leveranciersorders"],
+  "Observed demand": ["Nhu cầu quan sát", "Waargenomen vraag"],
+  "Fitted line": ["Đường khớp", "Aangepaste lijn"],
+  "Ordering": ["Đặt hàng", "Bestellen"],
+  "Holding": ["Lưu kho", "Voorraadhouden"],
+  "Total cost": ["Tổng chi phí", "Totale kosten"],
+  "On-hand stock": ["Tồn kho thực có", "Fysieke voorraad"],
+  "Inventory position": ["Vị thế tồn kho", "Voorraadpositie"],
+  "Backlog": ["Tồn đọng", "Achterstand"],
+  "Demand": ["Nhu cầu", "Vraag"],
+  "Chase production": ["Sản xuất bám nhu cầu", "Vraagvolgende productie"],
+  "Capacity": ["Công suất", "Capaciteit"],
+  "Annual value": ["Giá trị năm", "Jaarwaarde"],
+  "Cumulative share": ["Tỷ trọng tích lũy", "Cumulatief aandeel"],
+  "Seasonal index": ["Chỉ số mùa vụ", "Seizoensindex"],
+  "Forecast": ["Dự báo", "Voorspelling"],
+  "Unit price": ["Đơn giá", "Eenheidsprijs"],
+  "Bias": ["Độ chệch", "Vertekening"],
+  "Period": ["Kỳ", "Periode"],
+  "Day": ["Ngày", "Dag"],
+  "Received": ["Đã nhận", "Ontvangen"],
+  "Order": ["Đơn hàng", "Bestelling"],
+  "Number of lots": ["Số lô", "Aantal partijen"],
+  "Served immediately": ["Đáp ứng ngay", "Direct geleverd"],
+  "New shortage": ["Thiếu hàng mới", "Nieuw tekort"],
+  "Net inventory": ["Tồn kho ròng", "Nettovoorraad"],
+  "On order": ["Đang đặt hàng", "In bestelling"],
+  "Holding cost": ["Chi phí lưu kho", "Voorraadkosten"],
+  "Ordering cost": ["Chi phí đặt hàng", "Bestelkosten"],
+  "Year": ["Năm", "Jaar"],
+  "Quarter": ["Quý", "Kwartaal"],
+  "Year mean": ["Trung bình năm", "Jaargemiddelde"],
+  "Ratio": ["Tỷ số", "Verhouding"],
+  "Annual purchasing": ["Mua hàng năm", "Jaarlijkse inkoop"],
+  "Stage": ["Khâu", "Schakel"],
+  "Variance": ["Phương sai", "Variantie"],
+  "Ratio relative to sales": ["Tỷ số so với doanh số", "Verhouding tot verkoop"],
+  "Normalised weight": ["Trọng số chuẩn hóa", "Genormaliseerd gewicht"],
+  "Criterion": ["Tiêu chí", "Criterium"],
+  "Contribution A": ["Đóng góp A", "Bijdrage A"],
+  "Contribution B": ["Đóng góp B", "Bijdrage B"],
+  "Item": ["Mặt hàng", "Artikel"],
+  "Annual demand": ["Nhu cầu năm", "Jaarvraag"],
+  "Share": ["Tỷ trọng", "Aandeel"],
+  "Class": ["Nhóm", "Klasse"],
+  "Task": ["Nhiệm vụ", "Taak"],
+  "Start": ["Bắt đầu", "Start"],
+  "Duration": ["Thời lượng", "Duur"],
+  "Finish": ["Kết thúc", "Einde"],
+  "Float": ["Dự trữ thời gian", "Speling"],
+  "Critical": ["Găng", "Kritiek"],
+  "Level-plan inventory": ["Tồn kho kế hoạch ổn định", "Voorraad constant plan"],
+  "Chase-plan inventory": ["Tồn kho kế hoạch bám nhu cầu", "Voorraad vraagvolgend plan"],
+  "Total annual value (€)": ["Tổng giá trị năm (€)", "Totale jaarwaarde (€)"],
+  "Total annual cost (€)": ["Tổng chi phí năm (€)", "Totale jaarkosten (€)"],
+  "Class ": ["Mặt hàng nhóm ", "Artikelen klasse "],
+  "Infeasible": ["Không khả thi", "Onhaalbaar"],
+  "None eligible": ["Không có lựa chọn đủ điều kiện", "Geen geschikte keuze"],
+  "sales": ["doanh số", "verkopen"],
+  "No defined values for this chart.": ["Không có giá trị xác định cho đồ thị này.", "Geen gedefinieerde waarden voor deze grafiek."],
+  "Exact values are available in the table.": ["Giá trị chính xác có trong bảng.", "De tabel bevat de exacte waarden."],
+  "Units": ["Đơn vị", "Eenheden"],
+  "No table available.": ["Không có bảng kết quả.", "Geen tabel beschikbaar."],
+  "500 rows shown. The CSV contains every row.": ["Hiển thị 500 hàng. Tệp CSV có đầy đủ các hàng.", "500 rijen getoond. De CSV bevat alle rijen."],
+  "Cutting": ["Cắt", "Snijden"],
+  "Trims": ["Phụ liệu", "Fournituren"],
+  "Assembly": ["Lắp ráp", "Assemblage"],
+  "Delivery": ["Giao hàng", "Levering"],
+  "Critical path: orange · float: green": ["Đường găng màu cam · dự trữ thời gian màu xanh", "Kritiek pad in oranje · speling in groen"],
+  "Gantt chart of operations": ["Biểu đồ Gantt các công đoạn", "Gantt-diagram van bewerkingen"],
+  "Preparation operations are parallel": ["Các khâu chuẩn bị song song", "Voorbereidingstaken lopen parallel"],
+  "float": ["dự trữ thời gian", "speling"],
+  "Elapsed time (days)": ["Thời gian đã qua (ngày)", "Verstreken tijd (dagen)"],
+  "Deterministic demand: every lead-time period contains exactly": ["Nhu cầu tất định, mỗi khoảng giao hàng có đúng", "Deterministische vraag, elke levertijd omvat precies"],
+  "units. No safety stock is required.": ["đơn vị. Không cần tồn kho an toàn.", "eenheden. Geen veiligheidsvoorraad nodig."],
+  "Identical experiments": ["Các thí nghiệm giống nhau", "Identieke experimenten"],
+  "Lead-time demand (units)": ["Nhu cầu trong thời gian giao (đơn vị)", "Vraag tijdens levertijd (eenheden)"],
+  "Number of experiments": ["Số thí nghiệm", "Aantal experimenten"],
+  "R under independence": ["R khi độc lập", "R bij onafhankelijkheid"],
+  "Total lead-time demand": ["Tổng nhu cầu trong thời gian giao", "Totale vraag tijdens levertijd"],
+  "experiments": ["thí nghiệm", "experimenten"],
+  "Simulated distribution and reorder thresholds": ["Phân phối mô phỏng và ngưỡng đặt hàng lại", "Gesimuleerde verdeling en bestelpunten"],
+  "Simulated distribution of lead-time demand": ["Phân phối mô phỏng nhu cầu trong thời gian giao", "Gesimuleerde verdeling van de vraag tijdens levertijd"],
+  "Total demand during L (units)": ["Tổng nhu cầu trong L (đơn vị)", "Totale vraag tijdens L (eenheden)"],
+  "Seasonal indices · mean = 1": ["Chỉ số mùa vụ · trung bình = 1", "Seizoensindices · gemiddelde = 1"],
+  "Dimensionless index": ["Chỉ số không thứ nguyên", "Dimensieloze index"],
+  "Allocation of the annual forecast": ["Phân bổ dự báo năm", "Verdeling van de jaarprognose"],
+  "Annual cost against batch size": ["Chi phí năm theo cỡ lô", "Jaarkosten naar partijgrootte"],
+  "Quantity Q (units)": ["Số lượng Q (đơn vị)", "Hoeveelheid Q (eenheden)"],
+  "Cost (€/year)": ["Chi phí (€/năm)", "Kosten (€/jaar)"],
+  "Three cycles at the selected batch": ["Ba chu kỳ với cỡ lô đã chọn", "Drie cycli met de gekozen partij"],
+  "Time (working days)": ["Thời gian (ngày làm việc)", "Tijd (werkdagen)"],
+  "Total cost (€/year)": ["Tổng chi phí (€/năm)", "Totale kosten (€/jaar)"],
+  "Outstanding backlog": ["Tồn đọng chưa đáp ứng", "Openstaande achterstand"],
+  "Amplification after 30 warmup days": ["Khuếch đại sau 30 ngày khởi động", "Versterking na 30 opwarmdagen"],
+  "Variance ratio": ["Tỷ số phương sai", "Variantieverhouding"],
+  "Rating: 5 = best": ["Điểm 5 là tốt nhất", "Score 5 is het beste"],
+  "Quality": ["Chất lượng", "Kwaliteit"],
+  "Cost": ["Chi phí", "Kosten"],
+  "Lead time": ["Thời gian giao", "Levertijd"],
+  "Annual value by item": ["Giá trị năm theo mặt hàng", "Jaarwaarde per artikel"],
+  "Value (€/year)": ["Giá trị (€/năm)", "Waarde (€/jaar)"],
+  "Cumulative share of value": ["Tỷ trọng giá trị tích lũy", "Cumulatief waardeaandeel"],
+  "Cumulative share (%)": ["Tỷ trọng tích lũy (%)", "Cumulatief aandeel (%)"],
+  "Net inventory of each plan": ["Tồn kho ròng từng kế hoạch", "Nettovoorraad per plan"],
+  "Error e = observed demand − forecast. MAE = mean |e|; RMSE = √mean(e²).": ["Sai số e = nhu cầu quan sát − dự báo. MAE = trung bình abs(e). RMSE = √trung bình(e²).", "Fout e = waargenomen vraag − voorspelling. MAE = gemiddelde abs(e). RMSE = √gemiddelde(e²)."],
+  "Year means": ["Trung bình từng năm", "Jaargemiddelden"],
+  "Indices = average ratios for each quarter": ["Chỉ số = trung bình các tỷ số từng quý", "Indices = gemiddelde verhoudingen per kwartaal"],
+  "Quarterly forecast": ["Dự báo quý", "Kwartaalprognose"],
+  "units/day": ["đơn vị/ngày", "eenheden/dag"],
+  "Feasible batches to compare": ["Cỡ lô khả thi cần so sánh", "Te vergelijken haalbare partijen"],
+  "mean stock": ["tồn kho trung bình", "gemiddelde voorraad"],
+  "The square root covers the entire fraction. Both costs use the same year.": ["Căn bậc hai bao trùm cả phân số. Hai chi phí tính trên cùng năm.", "De vierkantswortel omvat de hele breuk. Beide kosten gelden voor hetzelfde jaar."],
+  "Round R upward only at the end. The 95% one-sided quantile is 1.64485, not 1.96.": ["Chỉ làm tròn R lên khi kết thúc. Phân vị một phía 95% là 1,64485, không phải 1,96.", "Rond R pas aan het eind naar boven af. Het eenzijdige 95%-kwantiel is 1,64485 en niet 1,96."],
+  "Scored period": ["Kỳ đánh giá", "Beoordelingsperiode"],
+  "days": ["ngày", "dagen"],
+  "Last day": ["Ngày cuối", "Laatste dag"],
+  "net stock": ["tồn kho ròng", "nettovoorraad"],
+  "Ordering and holding costs are measured on scored days. Outstanding orders are included in inventory position.": ["Chi phí đặt hàng và lưu kho được tính trong các ngày đánh giá. Vị thế tồn kho gồm cả đơn hàng đang về.", "Bestel- en voorraadkosten worden over de beoordelingsdagen berekend. Openstaande bestellingen tellen mee voor de voorraadpositie."],
+  "Level plan": ["Kế hoạch ổn định", "Constant plan"],
+  "Chase plan": ["Kế hoạch bám nhu cầu", "Vraagvolgend plan"],
+  "holding": ["lưu kho", "voorraad"],
+  "changes": ["thay đổi", "wijzigingen"],
+  "capacity respected": ["đúng công suất", "binnen capaciteit"],
+  "no shortage": ["không thiếu hàng", "geen tekort"],
+  "infeasible": ["không khả thi", "onhaalbaar"],
+  "After the quality constraint, choice": ["Sau ràng buộc chất lượng, chọn", "Keuze na de kwaliteitseis"],
+  "no eligible supplier": ["không nhà cung cấp nào đủ điều kiện", "geen geschikte leverancier"],
+  "share": ["tỷ trọng", "aandeel"],
+  "cumulative": ["tích lũy", "cumulatief"],
+  "Adding the two preparations would double-count the time when they run together.": ["Cộng hai thời gian chuẩn bị sẽ tính hai lần phần thời gian song song.", "Optellen van beide voorbereidingen telt de gelijktijdige tijd dubbel."],
+  "No common target dates are available to compare every method. A forecast can be calculated, but its accuracy cannot be inferred from this example alone.": ["Không có ngày dự báo chung để so sánh mọi phương pháp. Có thể tính dự báo nhưng chỉ ví dụ này không đủ đánh giá độ chính xác.", "Geen gemeenschappelijke doeldatums om alle methoden te vergelijken. Een voorspelling is mogelijk, maar dit voorbeeld alleen toont de nauwkeurigheid niet aan."],
+  "R² is undefined because observed demand is constant.": ["R² không xác định vì nhu cầu quan sát không đổi.", "R² is ongedefinieerd omdat de waargenomen vraag constant is."],
+  "Coverage of R and 95% Wilson interval": ["Độ bao phủ của R và khoảng Wilson 95%", "Dekking van R en 95%-Wilsoninterval"],
+  "This interval measures Monte Carlo uncertainty only, not uncertainty in model parameters.": ["Khoảng này chỉ đo độ bất định Monte Carlo, không đo độ bất định của tham số mô hình.", "Dit interval meet uitsluitend de Monte Carlo-onzekerheid en niet de onzekerheid van modelparameters."],
+  "If the iid formula is retained": ["Nếu giữ công thức iid", "Bij behoud van de iid-formule"],
+  "coverage": ["độ bao phủ", "dekking"],
+  "Under the current assumptions": ["Với các giả định hiện tại", "Onder de huidige aannames"],
+  "A discrete uniform lead time mixes several distributions: the normal-based threshold is an approximation. Compare its coverage with the requested target.": ["Thời gian giao phân phối đều rời rạc trộn nhiều phân phối. Ngưỡng dựa trên phân phối chuẩn chỉ là xấp xỉ. Hãy so sánh độ bao phủ với mục tiêu.", "Een discrete uniforme levertijd mengt verdelingen. De grens op basis van de normale verdeling is een benadering. Vergelijk de dekking met het doel."],
+  "of simulated daily demands are negative. The normal model becomes poorly suited to these parameters. Values remain untruncated to expose this model limitation.": ["nhu cầu ngày mô phỏng là âm. Mô hình chuẩn kém phù hợp với các tham số này. Giữ nguyên giá trị chưa cắt để thấy giới hạn của mô hình.", "van de gesimuleerde dagvragen is negatief. Het normale model past slecht bij deze parameters. De waarden blijven onafgekapt om deze beperking te tonen."],
+  "A plan exceeding capacity or producing negative inventory has no feasible total cost. Adjust capacity, production or initial stock.": ["Kế hoạch vượt công suất hoặc tạo tồn kho âm không có tổng chi phí khả thi. Hãy điều chỉnh công suất, sản lượng hoặc tồn ban đầu.", "Een plan boven de capaciteit of met negatieve voorraad heeft geen haalbare totale kosten. Pas capaciteit, productie of beginvoorraad aan."],
+  "Sales variance is zero: the amplification ratio is undefined.": ["Phương sai doanh số bằng 0 nên tỷ số khuếch đại không xác định.", "De verkoopvariantie is nul. De versterkingsverhouding is ongedefinieerd."],
+  "Compare with saved scenario A": ["So sánh với kịch bản A đã lưu", "Vergelijken met opgeslagen scenario A"],
+  "Metric": ["Chỉ số", "Maatstaf"],
+  "Observe the result": ["Quan sát kết quả", "Resultaat bekijken"],
+  "Same seed = same experiment": ["Cùng hạt giống = cùng thí nghiệm", "Zelfde startwaarde = zelfde experiment"],
+  "Save scenario A": ["Lưu kịch bản A", "Scenario A opslaan"],
+  "Clear comparison": ["Xóa so sánh", "Vergelijking wissen"],
+  "Chart SVG": ["Đồ thị SVG", "SVG-grafiek"],
+  "Scenario JSON": ["Kịch bản JSON", "JSON-scenario"],
+  "Understand the calculation": ["Hiểu cách tính", "Berekening begrijpen"],
+  "View data and intermediate results": ["Xem dữ liệu và kết quả trung gian", "Gegevens en tussenresultaten bekijken"],
+  "Scenario A saved. Change a parameter to compare.": ["Đã lưu kịch bản A. Đổi một tham số để so sánh.", "Scenario A opgeslagen. Wijzig een parameter om te vergelijken."],
+  "Check the parameters": ["Kiểm tra tham số", "Controleer de parameters"],
+  "OBSERVE · CALCULATE · INTERPRET": ["QUAN SÁT · TÍNH TOÁN · DIỄN GIẢI", "WAARNEMEN · BEREKENEN · INTERPRETEREN"],
+  "The SCM laboratory": ["Phòng thí nghiệm SCM", "Het SCM-lab"],
+  "Eleven workshops to make formulas concrete. Change one input, predict the effect, then check.": ["Mười một bài thực hành giúp cụ thể hóa công thức. Đổi một đầu vào, dự đoán tác động rồi kiểm tra.", "Elf practica maken de formules concreet. Wijzig één invoerwaarde, voorspel het effect en controleer."],
+  "workshops": ["bài thực hành", "practica"],
+  "Choose a workshop": ["Chọn bài thực hành", "Kies een practicum"],
+  "Calculate and visualise": ["Tính và trực quan hóa", "Berekenen en visualiseren"],
+  "Reset": ["Đặt lại", "Herstellen"],
+  "Auto update": ["Tự động cập nhật", "Automatisch bijwerken"],
+  "Yes": ["Có", "Ja"],
+  "No": ["Không", "Nee"],
+  "Count": ["Số lần", "Aantal"],
+  "Price": ["Giá", "Prijs"],
+  "Selected": ["Đã chọn", "Gekozen"],
+  "t centered": ["t trừ trung bình", "gecentreerde t"],
+  "y centered": ["y trừ trung bình", "gecentreerde y"],
+  "product": ["tích", "product"],
+  "time squared": ["bình phương thời gian", "tijd in het kwadraat"],
+  "fitted": ["giá trị khớp", "geschat"],
+  "low": ["cận dưới", "ondergrens"],
+  "high": ["cận trên", "bovengrens"],
+  "Low": ["Cận dưới", "Ondergrens"],
+  "High": ["Cận trên", "Bovengrens"],
+  "count": ["tần số", "frequentie"],
+  "midpoint": ["trung điểm", "midden"],
+  "Fill rate": ["Tỷ lệ đáp ứng ngay", "Direct geleverde fractie"],
+  "Data": ["Dữ liệu", "Gegevens"],
+  "Total value": ["Tổng giá trị", "Totale waarde"],
+  "finite number required.": ["cần số hữu hạn.", "eindig getal vereist."],
+  "nonnegative value required.": ["cần giá trị không âm.", "niet-negatieve waarde vereist."],
+  "positive value required.": ["cần giá trị dương.", "positieve waarde vereist."],
+  "positive lead time required.": ["thời gian giao phải dương, độ dao động phải nhỏ hơn L.", "de levertijd moet positief zijn en de spreiding kleiner dan L."],
+  "history shorter than window.": ["Lịch sử ngắn hơn cửa sổ.", "De gegevensreeks is korter dan het venster."],
+  "positive sum of weights required.": ["Tổng trọng số phải dương.", "De som van de gewichten moet positief zijn."],
+  "positive total weight required.": ["Tổng trọng số phải dương.", "Het totale gewicht moet positief zijn."],
+  "complete four-quarter years required.": ["Cần đủ bốn quý cho mỗi năm.", "Elk jaar moet vier volledige kwartalen bevatten."],
+  "EPQ requires production rate above demand rate.": ["EPQ yêu cầu tốc độ sản xuất cao hơn tốc độ nhu cầu.", "EPQ vereist een productietempo boven de vraag."],
+  "matching criteria and weights required.": ["Số tiêu chí và trọng số phải bằng nhau.", "Evenveel criteria als gewichten vereist."],
+  "ratings between 1 and 5.": ["Điểm phải từ 1 đến 5.", "Scores moeten tussen 1 en 5 liggen."],
+  "prices and demands must have matching lengths.": ["Số mức giá và nhu cầu phải bằng nhau.", "Prijzen en vraag moeten evenveel waarden bevatten."],
+  "horizon must exceed warmup.": ["Thời hạn phải dài hơn giai đoạn khởi động.", "De horizon moet langer zijn dan de opwarmperiode."],
+  "required.": ["bắt buộc.", "vereist."],
+  "integer outside allowed range.": ["số nguyên ngoài phạm vi cho phép.", "geheel getal buiten toegestaan bereik."]
+};
+const bi=(fr,en)=>({fr,en,vi:words[en]?.[0]??en,nl:words[en]?.[1]??en}), num=(key,fr,en,value,min=0,max=1000000,step=1)=>({key,label:bi(fr,en),value,min,max,step,type:'number'}),txt=(key,fr,en,value)=>({key,label:bi(fr,en),value,type:'text'}),range=(key,fr,en,value,min,max,step=1)=>({...num(key,fr,en,value,min,max,step),type:'range'}),select=(key,fr,en,value,options)=>({key,label:bi(fr,en),value,options,type:'select'});
 const defs={
 forecast:{title:bi('Prévoir la demande','Forecast demand'),desc:bi('Déplacer la fenêtre du passé et comparer les erreurs sur les mêmes dates.','Move the historical window and compare errors on identical target dates.'),fields:[select('scenario','Jeu de données','Data set','trend',[['trend','Tendance','Trend'],['stable','Stable','Stable'],['season','Saisonnalité','Seasonality'],['step','Rupture de niveau','Level shift'],['july','DS · juillet','Exam · July'],['december','DS · décembre','Exam · December'],['custom','Mes données','My data']]),txt('values','Demandes : ancien → récent','Demand: oldest → newest','40 44 50 52 48 55 60 62'),range('window','Fenêtre SMA (périodes)','SMA window (periods)',3,1,12),txt('weights','Poids WMA : récent → ancien','WMA weights: newest → oldest','0.60 0.28 0.12'),range('alpha','Réactivité du niveau α','Level responsiveness α',.25,0,1,.05),range('beta','Réactivité de la pente β','Slope responsiveness β',.2,0,1,.05),num('seed','Graine aléatoire','Random seed',7,1,9999)],formula:'SMA = somme des n dernières demandes / n\nWMA = Σ wⱼ yₜ₋ⱼ₊₁ ; Σ wⱼ = 1\nFₜ₊₁ = Fₜ + α(yₜ − Fₜ)',question:bi('Une prévision plus élevée est-elle plus précise ? Pourquoi augmenter n rend-il la prévision moins réactive ?','Is a higher forecast more accurate? Why does a larger n make the forecast less responsive?'),note:bi('Les valeurs futures ne sont jamais utilisées. MAE et RMSE sont comparés sur les mêmes dates après initialisation. Un historique de trois valeurs ne permet pas de juger toutes les méthodes.','Future observations are never used. MAE and RMSE use common dates after initialisation. Three observations cannot assess all methods.')},
 trend:{title:bi('Tendance et saisonnalité','Trend and seasonality'),desc:bi('Passer des observations à une pente ou à quatre indices saisonniers.','Turn observations into a slope or four seasonal indices.'),fields:[select('mode','Méthode','Method','trend',[['trend','Droite de tendance','Trend line'],['season','Indices trimestriels','Quarterly indices']]),txt('values','Série chronologique','Time series','12 14 16 18'),txt('quarters','Trimestres : année 1, année 2…','Quarters: year 1, year 2…','80 120 160 40 100 150 200 50'),num('annual','Prévision annuelle (unités)','Annual forecast (units)',600,0)],formula:'b = Σ(t − t̄)(y − ȳ) / Σ(t − t̄)² ; a = ȳ − b t̄\nSⱼ = moyenne des ratios yₐⱼ / moyenne de l’année a\nFⱼ = (prévision annuelle / 4) × Sⱼ',question:bi('Si le total annuel change, les indices saisonniers doivent-ils changer ?','Must seasonal indices change when the annual forecast changes?'),note:bi('R² mesure l’ajustement historique, pas la précision future ni une causalité. Les indices répartissent un total annuel donné séparément.','R² measures historical fit, not future accuracy or causality. Seasonal indices allocate an independently supplied annual total.')},
@@ -17,7 +384,7 @@ const colors=['#056974','#c05621','#355ca1','#85439d','#3e753a','#172b43'];
 let selected='forecast',states={},checkpoint=null,last=null,lastParams=null,ctx,root;
 const text=(fr,en)=>ctx?ctx.t(bi(fr,en)):en;
 function parse(v){const a=String(v).trim().split(/[\s;,]+/).filter(Boolean).map(Number);if(!a.length||a.some(x=>!Number.isFinite(x)))throw Error(text('Utiliser des nombres séparés par des espaces, avec un point décimal.','Use space-separated numbers with a decimal point.'));return a;}
-const fmt=(v,d=2)=>v==null?'—':typeof v==='boolean'?text(v?'Oui':'Non',v?'Yes':'No'):typeof v==='number'?(Number.isFinite(v)?new Intl.NumberFormat(ctx?.lang==='fr'?'fr-FR':'en-GB',{maximumFractionDigits:d}).format(v):'—'):String(v);
+const fmt=(v,d=2)=>v==null?'—':typeof v==='boolean'?text(v?'Oui':'Non',v?'Yes':'No'):typeof v==='number'?(Number.isFinite(v)?new Intl.NumberFormat(({fr:'fr-FR',en:'en-GB',vi:'vi-VN',nl:'nl-NL'})[ctx?.lang]||'en-GB',{maximumFractionDigits:d}).format(v):'—'):String(v);
 const pct=v=>v==null?'—':fmt(v*100,2)+' %';
 function read(){let p={};defs[selected].fields.forEach(f=>{const e=root.querySelector('#sim-'+f.key);if(['number','range'].includes(f.type)){if(e.value.trim()===''||!Number.isFinite(Number(e.value))||e.validity.rangeUnderflow||e.validity.rangeOverflow)throw Error(text('Valeur hors plage : ','Value outside allowed range: ')+ctx.t(f.label));p[f.key]=Number(e.value);}else p[f.key]=e.value;});states[selected]=p;return p;}
 function compute(p,module=selected){let a={...p},M=window.SCMModels;
@@ -39,7 +406,14 @@ function field(f){const E=ctx.escape,t=ctx.t,v=states[selected]?.[f.key]??f.valu
 }
 const labels={
  Qstar:bi('Lot théorique Q* (unités)','Theoretical Q* (units)'),Q:bi('Lot retenu Q (unités)','Selected Q (units)'),cost:bi('Coût annuel pertinent (€)','Relevant annual cost (€)'),ordering:bi('Commande (€/an)','Ordering (€/year)'),holding:bi('Détention (€/an)','Holding (€/year)'),frequency:bi('Commandes par an','Orders per year'),mean_stock:bi('Stock moyen (unités)','Mean inventory (units)'),SS:bi('Stock de sécurité (unités)','Safety stock (units)'),R:bi('Seuil continu (unités)','Continuous threshold (units)'),Rinteger:bi('Seuil entier R (unités)','Integer threshold R (units)'),sigma:bi('Écart type pendant L (unités)','Lead-time standard deviation (units)'),z:bi('Quantile unilatéral z','One-sided quantile z'),coverage:bi('Couverture simulée de R','Simulated coverage of R'),iid_coverage:bi('Couverture du seuil iid','Coverage of iid threshold'),fill_rate:bi('Fill rate immédiat','Immediate fill rate'),days_without_new_shortage:bi('Jours sans nouvelle rupture','Days with no new shortage'),end_backlog:bi('Retard final (unités)','Final backlog (units)'),holding_cost:bi('Détention après chauffe (€)','Holding after warmup (€)'),ordering_cost:bi('Commande après chauffe (€)','Ordering after warmup (€)'),total:bi('Délai total (jours)','Total time (days)'),cutting_float:bi('Marge coupe (jours)','Cutting float (days)'),trims_float:bi('Marge accessoires (jours)','Trims float (days)'),serial_total:bi('Durée si tout était séquentiel','Time if all tasks were sequential'),a:bi('Ordonnée a','Intercept a'),b:bi('Pente b (unités/période)','Slope b (units/period)'),R2:bi('Ajustement historique R²','Historical fit R²'),next:bi('Prévision suivante (unités)','Next forecast (units)'),sum_indices:bi('Somme des indices','Sum of indices'),sum_forecast:bi('Total prévu (unités)','Total forecast (units)'),level_cost:bi('Coût du plan constant (€)','Level-plan cost (€)'),chase_cost:bi('Coût du plan adapté (€)','Chase-plan cost (€)'),feasible_level:bi('Plan constant réalisable','Level plan feasible'),feasible_chase:bi('Plan adapté réalisable','Chase plan feasible'),price:bi('Prix retenu (€/unité)','Selected price (€/unit)'),scoreA:bi('Score fournisseur A / 5','Supplier A score / 5'),scoreB:bi('Score fournisseur B / 5','Supplier B score / 5'),eligibleA:bi('A admissible','A eligible'),eligibleB:bi('B admissible','B eligible'),selected:bi('Choix admissible','Eligible choice'),Naive:bi('Naïve','Naive'),SMA:bi('Moyenne mobile · SMA','Moving average · SMA'),WMA:bi('Moyenne pondérée · WMA','Weighted average · WMA'),SES:bi('Lissage simple · SES','Simple smoothing · SES'),Holt:bi('Holt (niveau + pente)','Holt (level + slope)'),Sales:bi('Ventes finales','Final sales'),Retail_orders:bi('Commandes détaillant','Retailer orders'),Factory_orders:bi('Commandes usine','Factory orders'),Supplier_orders:bi('Commandes fournisseur','Supplier orders'),Actual:bi('Demande observée','Observed demand'),Fitted:bi('Droite ajustée','Fitted line'),Ordering:bi('Commande','Ordering'),Holding:bi('Détention','Holding'),Total:bi('Coût total','Total cost'),On_hand:bi('Stock physique','On-hand stock'),Position:bi('Position de stock','Inventory position'),Backlog:bi('Retard','Backlog'),Demand:bi('Demande','Demand'),Level_production:bi('Production constante','Level production'),Chase_production:bi('Production adaptée','Chase production'),Capacity:bi('Capacité','Capacity'),Annual_value:bi('Valeur annuelle','Annual value'),Cumulative:bi('Part cumulée','Cumulative share'),Seasonal_index:bi('Indice saisonnier','Seasonal index'),Forecast:bi('Prévision','Forecast'),Price:bi('Prix unitaire','Unit price'),Method:bi('Méthode','Method'),Bias:bi('Biais','Bias'),Period:bi('Période','Period'),Day:bi('Jour','Day'),Received:bi('Réception','Received'),Order:bi('Commande','Order'),Lots:bi('Nombre de lots','Number of lots'),Served_now:bi('Servi immédiatement','Served immediately'),New_shortage:bi('Nouvelle rupture','New shortage'),Net:bi('Stock net','Net inventory'),Pipeline:bi('En commande','On order'),Holding_cost:bi('Coût de détention','Holding cost'),Order_cost:bi('Coût de commande','Ordering cost'),Year:bi('Année','Year'),Quarter:bi('Trimestre','Quarter'),Year_mean:bi('Moyenne de l’année','Year mean'),Ratio:bi('Ratio','Ratio'),Purchase:bi('Achat annuel','Annual purchasing'),Stage:bi('Acteur','Stage'),Variance:bi('Variance','Variance'),Ratio_to_sales:bi('Ratio par rapport aux ventes','Ratio relative to sales'),Weight:bi('Poids normalisé','Normalised weight'),Criterion:bi('Critère','Criterion'),Contribution_A:bi('Contribution A','Contribution A'),Contribution_B:bi('Contribution B','Contribution B'),Item:bi('Article','Item'),Annual_demand:bi('Demande annuelle','Annual demand'),Value:bi('Valeur annuelle','Annual value'),Share:bi('Part','Share'),Class:bi('Classe','Class'),Task:bi('Tâche','Task'),Start:bi('Début','Start'),Duration:bi('Durée','Duration'),Finish:bi('Fin','Finish'),Float:bi('Marge','Float'),Critical:bi('Critique','Critical'),Level_inventory:bi('Stock du plan constant','Level-plan inventory'),Chase_inventory:bi('Stock du plan adapté','Chase-plan inventory')};
-function nice(k){if(k==='total'&&selected==='abc')return text('Valeur annuelle totale (€)','Total annual value (€)');if(k==='cost'&&selected==='discount')return text('Coût annuel total (€)','Total annual cost (€)');if(['A','B','C'].includes(k)&&selected==='abc')return text('Articles de classe ','Class ')+k+(ctx.lang==='en'?' items':'');return ctx.t(labels[k]||bi(k.replaceAll('_',' '),k.replaceAll('_',' ')));}
+Object.assign(labels, {
+ Cutting:bi('Coupe','Cutting'), Trims:bi('Accessoires','Trims'), Assembly:bi('Assemblage','Assembly'), Delivery:bi('Livraison','Delivery'),
+ Selected:bi('Retenu','Selected'), Count:bi('Nombre','Count'), Low:bi('Minimum','Low'), High:bi('Maximum','High'),
+ product:bi('produit','product'), fitted:bi('ajustement','fitted'), time_squared:bi('temps au carré','time squared'),
+ t_centered:bi('t centré','t centered'), y_centered:bi('y centré','y centered'),
+ low:bi('minimum','low'), high:bi('maximum','high'), count:bi('effectif','count'), midpoint:bi('milieu','midpoint')
+});
+function nice(k){if(k.startsWith('Price '))return text('Prix','Price')+' '+fmt(Number(k.slice(6)),4);if(k==='total'&&selected==='abc')return text('Valeur annuelle totale (€)','Total annual value (€)');if(k==='cost'&&selected==='discount')return text('Coût annuel total (€)','Total annual cost (€)');if(['A','B','C'].includes(k)&&selected==='abc')return text('Articles de classe ','Class ')+k+(ctx.lang==='en'?' items':'');return ctx.t(labels[k]||bi(k.replaceAll('_',' '),k.replaceAll('_',' ')));}
 const percentKeys=['coverage','iid_coverage','fill_rate','days_without_new_shortage'];
 function metricValue(key,value){if(value===null&&['level_cost','chase_cost'].includes(key))return text('Non réalisable','Infeasible');if(value===null&&key==='selected')return text('Aucun admissible','None eligible');return percentKeys.includes(key)?pct(value):fmt(value);}
 function metrics(r){let a=r.metrics||[];if(selected==='forecast')a=Object.entries(r.next||{}).map(([key,value])=>({key,value}));return `<div class="metrics">${a.map(({key,value})=>`<div class="metric"><span class="metric-label">${ctx.escape(selected==='bullwhip'?nice(key)+' / '+text('ventes','sales'):nice(key))}</span><span class="metric-value">${ctx.escape(metricValue(key,value))}</span></div>`).join('')}</div>`;}
@@ -60,7 +434,7 @@ function chart(series,title,xLabel='',yLabel='',xLabels=[],kind='line'){
  return `<div class="sim-figure"><h4>${E(title)}</h4><div class="chart-legend">${series.map((s,j)=>`<button class="legend-item" data-toggle-series="${j}" aria-pressed="true"><span class="legend-swatch" style="background:${colors[j%colors.length]}"></span>${E(nice(s.name))}</button>`).join('')}</div><div class="chart-wrap"><svg class="chart" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${E(title)}"><title>${E(title)}</title><desc>${E(series.map(s=>nice(s.name)).join(', '))}. ${E(text('Les valeurs exactes se trouvent dans le tableau.','Exact values are available in the table.'))}</desc><g style="font:14px Arial,sans-serif;fill:#243c51">${grid}${paths}<text x="${(W+L)/2}" y="${H-8}" text-anchor="middle">${E(xLabel||text('Période','Period'))}</text><text transform="translate(19 ${H/2}) rotate(-90)" text-anchor="middle">${E(yLabel||text('Unités','Units'))}</text></g></svg></div></div>`;
 }
 function table(rows){if(!rows?.length)return `<p class="muted">${text('Aucun résultat tabulaire.','No table available.')}</p>`;const keys=Object.keys(rows[0]).filter(k=>rows[0][k]===null||!Array.isArray(rows[0][k])&&typeof rows[0][k]!=='object');return `<div class="table-wrap"><table><thead><tr>${keys.map(k=>`<th scope="col">${ctx.escape(nice(k))}</th>`).join('')}</tr></thead><tbody>${rows.slice(0,500).map(row=>`<tr>${keys.map(k=>`<td>${ctx.escape(['Share','Cumulative','Weight'].includes(k)?pct(row[k]):typeof row[k]==='string'&&labels[row[k]]?nice(row[k]):fmt(row[k],4))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${rows.length>500?`<p class="small">${text('500 lignes affichées. Le CSV contient toutes les lignes.','500 rows shown. The CSV contains every row.')}</p>`:''}`;}
-function gantt(r){const E=ctx.escape,left=220,width=630,total=r.total,scale=width/Math.max(1,total),names={Cutting:text('Coupe','Cutting'),Trims:text('Accessoires','Trims'),Assembly:text('Assemblage','Assembly'),Delivery:text('Livraison','Delivery')};return `<div class="sim-figure"><h4>${text('Chemin critique : orange · marge : vert','Critical path: orange · float: green')}</h4><div class="chart-wrap"><svg class="chart" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 310" role="img" aria-label="${text('Diagramme de Gantt des opérations','Gantt chart of operations')}"><title>${text('Les préparations sont parallèles','Preparation operations are parallel')}</title><g style="font:14px Arial,sans-serif;fill:#243c51">${r.rows.map((row,i)=>`<text x="200" y="${49+i*52}" text-anchor="end">${E(names[row.Task])}</text><rect x="${left+row.Start*scale}" y="${28+i*52}" width="${Math.max(1,row.Duration*scale)}" height="32" rx="4" fill="${row.Critical?'#bb5827':'#0a6c75'}"><title>${E(names[row.Task])} : ${fmt(row.Start)} → ${fmt(row.Finish)}, ${text('marge','float')} ${fmt(row.Float)}</title></rect>${row.Duration*scale>45?`<text x="${left+(row.Start+row.Duration/2)*scale}" y="${49+i*52}" text-anchor="middle" style="fill:white">${fmt(row.Duration)} j/d</text>`:`<text x="${left+row.Finish*scale+8}" y="${49+i*52}">${fmt(row.Duration)} j/d</text>`}`).join('')}${Array.from({length:6},(_,i)=>{const val=total*i/5;return `<text x="${left+width*i/5}" y="267" text-anchor="middle">${fmt(val,1)}</text>`;}).join('')}<text x="535" y="300" text-anchor="middle">${text('Temps écoulé (jours)','Elapsed time (days)')}</text></g></svg></div></div>`;}
+function gantt(r){const E=ctx.escape,left=220,width=630,total=r.total,scale=width/Math.max(1,total),names={Cutting:text('Coupe','Cutting'),Trims:text('Accessoires','Trims'),Assembly:text('Assemblage','Assembly'),Delivery:text('Livraison','Delivery')};return `<div class="sim-figure"><h4>${text('Chemin critique : orange · marge : vert','Critical path: orange · float: green')}</h4><div class="chart-wrap"><svg class="chart" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 310" role="img" aria-label="${text('Diagramme de Gantt des opérations','Gantt chart of operations')}"><title>${text('Les préparations sont parallèles','Preparation operations are parallel')}</title><g style="font:14px Arial,sans-serif;fill:#243c51">${r.rows.map((row,i)=>`<text x="200" y="${49+i*52}" text-anchor="end">${E(names[row.Task])}</text><rect x="${left+row.Start*scale}" y="${28+i*52}" width="${Math.max(1,row.Duration*scale)}" height="32" rx="4" fill="${row.Critical?'#bb5827':'#0a6c75'}"><title>${E(names[row.Task])} : ${fmt(row.Start)} → ${fmt(row.Finish)}, ${text('marge','float')} ${fmt(row.Float)}</title></rect>${row.Duration*scale>45?`<text x="${left+(row.Start+row.Duration/2)*scale}" y="${49+i*52}" text-anchor="middle" style="fill:white">${fmt(row.Duration)} ${({fr:'j',en:'d',vi:'ngày',nl:'d'})[ctx.lang]}</text>`:`<text x="${left+row.Finish*scale+8}" y="${49+i*52}">${fmt(row.Duration)} ${({fr:'j',en:'d',vi:'ngày',nl:'d'})[ctx.lang]}</text>`}`).join('')}${Array.from({length:6},(_,i)=>{const val=total*i/5;return `<text x="${left+width*i/5}" y="267" text-anchor="middle">${fmt(val,1)}</text>`;}).join('')}<text x="535" y="300" text-anchor="middle">${text('Temps écoulé (jours)','Elapsed time (days)')}</text></g></svg></div></div>`;}
 function histogram(r){
  if(r.sigma===0)return `<div class="alert">${text('Demande déterministe : chaque délai contient exactement','Deterministic demand: every lead-time period contains exactly')} ${fmt(r.mean)} ${text('unités. Le seuil ne nécessite aucun stock de sécurité.','units. No safety stock is required.')}</div>`+chart([{name:'Count',values:[r.n]}],text('Expériences identiques','Identical experiments'),text('Demande pendant L (unités)','Lead-time demand (units)'),text('Nombre d’expériences','Number of experiments'),[r.mean],'bar');
  const bins=r.histogram,E=ctx.escape,max=Math.max(...bins.map(b=>b.count),1),left=82,right=25,W=920,H=360,T=25,B=65,lo=Math.min(bins[0].low,r.iid_R,r.Rinteger),hi=Math.max(bins.at(-1).high,r.iid_R,r.Rinteger),x=v=>left+(v-lo)/(hi-lo)*(W-left-right),y=v=>H-B-v/max*(H-T-B);
@@ -83,19 +457,40 @@ function figures(r,p){const title=ctx.t(defs[selected].title),units=text('Unité
  if(selected==='production')return chart(r.series,title,period,units,r.labels)+chart(['Level_inventory','Chase_inventory'].map(name=>({name,values:r.rows.map(v=>v[name])})),text('Stock net de chaque plan','Net inventory of each plan'),period,units,r.labels);
  return chart(r.series,title,period,units,r.labels);
 }
+// The formulas in defs are the original French source. Keep model parameters unchanged.
+const localizedFormulas = {
+ forecast:['SMA = sum of the last n demands / n','SMA = tổng n nhu cầu gần nhất / n','SMA = som van de laatste n vraagwaarden / n'],
+ trend:['Sⱼ = mean of ratios yₐⱼ / mean for year a\nFⱼ = (annual forecast / 4) × Sⱼ','Sⱼ = trung bình các tỷ số yₐⱼ / trung bình năm a\nFⱼ = (dự báo năm / 4) × Sⱼ','Sⱼ = gemiddelde van verhoudingen yₐⱼ / gemiddelde van jaar a\nFⱼ = (jaarprognose / 4) × Sⱼ'],
+ safety:['independent days\nIndependent variable lead time','các ngày độc lập\nThời gian giao biến động độc lập','onafhankelijke dagen\nOnafhankelijke variabele levertijd'],
+ inventory:['Position = on-hand stock + outstanding orders − backlog\nFill rate = units served immediately / total demand\nNet stock = initial stock + cumulative receipts − cumulative demand','Vị thế = tồn kho thực có + đơn đang về − tồn đọng\nTỷ lệ đáp ứng ngay = số đơn vị đáp ứng ngay / tổng nhu cầu\nTồn kho ròng = tồn đầu + tổng nhập − tổng nhu cầu','Positie = fysieke voorraad + openstaande bestellingen − achterstand\nDirect geleverde fractie = direct geleverde eenheden / totale vraag\nNettovoorraad = beginvoorraad + cumulatieve ontvangsten − cumulatieve vraag'],
+ bullwhip:['Target = (L + 1) × forecast\nOrder = max(0, target − virtual position)\nRatio = Var(orders) / Var(final sales)','Mục tiêu = (L + 1) × dự báo\nĐơn hàng = max(0, mục tiêu − vị thế ảo)\nTỷ số = Var(đơn hàng) / Var(doanh số cuối)','Doel = (L + 1) × voorspelling\nBestelling = max(0, doel − virtuele positie)\nVerhouding = Var(bestellingen) / Var(eindverkopen)'],
+ sourcing:['Eligible ⇔ quality ≥ minimum','Đủ điều kiện ⇔ chất lượng ≥ tối thiểu','Toelaatbaar ⇔ kwaliteit ≥ minimum'],
+ abc:['Annual valueᵢ = priceᵢ × annual demandᵢ\nShareᵢ = valueᵢ / Σ values','Giá trị nămᵢ = giáᵢ × nhu cầu nămᵢ\nTỷ trọngᵢ = giá trịᵢ / Σ giá trị','Jaarwaardeᵢ = prijsᵢ × jaarvraagᵢ\nAandeelᵢ = waardeᵢ / Σ waarden'],
+ network:['Total time = max(cutting, trims) + assembly + delivery\nPreparation float = max(cutting, trims) − its duration','Tổng thời gian = max(cắt, phụ liệu) + lắp ráp + giao hàng\nDự trữ thời gian chuẩn bị = max(cắt, phụ liệu) − thời lượng khâu đó','Totale tijd = max(snijden, fournituren) + assemblage + levering\nSpeling voorbereiding = max(snijden, fournituren) − eigen duur']
+};
+function formulaFor(id){
+ const source=defs[id].formula;
+ if(ctx.lang==='fr')return source;
+ const localized=localizedFormulas[id]?.[['en','vi','nl'].indexOf(ctx.lang)];
+ if(id==='forecast')return localized+source.slice(source.indexOf('\n'));
+ if(id==='trend'||id==='sourcing')return source.split('\n')[0]+'\n'+localized;
+ if(id==='eoq')return source.replace('jours',text('jours','days'));
+ if(id==='safety'){const [days,lead]=localized.split('\n');return source.replace('jours indépendants',days).replace('Délai variable indépendant',lead);}
+ return localized??source;
+}
 function steps(r,p){const E=ctx.escape;let rows=[];
  if(selected==='forecast'){const vals=r.rows.filter(v=>v.Actual!==null).map(v=>v.Actual),weights=r.weights;rows=[`SMA = (${vals.slice(-p.window).map(v=>fmt(v)).join(' + ')}) / ${p.window} = ${fmt(r.next.SMA,4)}`,`WMA = ${weights.map((w,i)=>`${fmt(w,4)} × ${fmt(vals.at(-1-i),2)}`).join(' + ')} = ${fmt(r.next.WMA,4)}`,text('Erreur e = demande observée − prévision. MAE = moyenne de |e| ; RMSE = √moyenne(e²).','Error e = observed demand − forecast. MAE = mean |e|; RMSE = √mean(e²).')];}
  if(selected==='trend')rows=p.mode==='season'?[`${text('Moyennes annuelles','Year means')} : ${r.year_means.map(v=>fmt(v)).join(' ; ')}`,`${text('Indices = moyennes des ratios par trimestre','Indices = average ratios for each quarter')} : ${r.indices.map(v=>fmt(v,4)).join(' ; ')}`,`${text('Prévision trimestrielle','Quarterly forecast')} = ${fmt(p.annual)} / 4 × Sⱼ → ${r.forecast.map(v=>fmt(v)).join(' ; ')}`,`ΣSⱼ = ${fmt(r.sum_indices)} ; ΣFⱼ = ${fmt(r.sum_forecast)}`]:[`b = ${fmt(r.numerator,4)} / ${fmt(r.denominator,4)} = ${fmt(r.b,4)}`,`a = ${fmt(r.ybar,4)} − ${fmt(r.b,4)} × ${fmt(r.tbar,4)} = ${fmt(r.a,4)}`,`F(${r.rows.length+1}) = ${fmt(r.a,4)} + ${fmt(r.b,4)} × ${r.rows.length+1} = ${fmt(r.next,4)}`];
  if(selected==='eoq')rows=[`d = ${p.D} / ${p.days} = ${fmt(r.daily,4)} ${text('unités/jour','units/day')}`,`${p.mode==='epq'?'EPQ':'EOQ'} : Q* = √[2 × ${p.D} × ${p.K} / (${p.h}${p.mode==='epq'?` × (1 − ${fmt(r.daily,4)}/${p.p})`:''})] = ${fmt(r.Qstar,4)}`,`${text('Lots admissibles à comparer','Feasible batches to compare')} : ${r.candidates.join(' ; ')} → Q = ${r.Q}`,`KD/Q = ${fmt(r.ordering)} € ; h × ${text('stock moyen','mean stock')} = ${fmt(r.holding)} €`,text('La racine carrée porte sur toute la fraction. Les deux coûts utilisent la même année.','The square root covers the entire fraction. Both costs use the same year.')];
  if(selected==='safety')rows=[`μL = ${p.L} × ${p.mu} = ${fmt(r.mean)}`,p.mode==='iid'?`σL = ${p.sd} × √${p.L} = ${fmt(r.sigma,5)}`:p.mode==='ar'?`σL² = σ²[L + 2Σₖ₌₁ᴸ⁻¹ (L−k)ρᵏ] = ${fmt(r.sigma**2,5)} ; σL = ${fmt(r.sigma,5)}`:`Var(L) = s(s+1)/3 = ${fmt(r.lead_variance,4)} ; σL² = ${p.L} × ${p.sd}² + ${p.mu}² × ${fmt(r.lead_variance,4)} = ${fmt(r.sigma**2,4)}`,`SS = z × σL = ${fmt(r.z,5)} × ${fmt(r.sigma,5)} = ${fmt(r.SS,5)}`,`R = ⌈${fmt(r.mean)} + ${fmt(r.SS,5)}⌉ = ${r.Rinteger}`,text('Arrondir R à l’entier supérieur à la fin du calcul. Le quantile à 95 % vaut 1,64485, pas 1,96.','Round R upward only at the end. The 95% one-sided quantile is 1.64485, not 1.96.')];
- if(selected==='inventory'){const scored=r.rows.slice(r.warmup),served=scored.reduce((s,v)=>s+v.Served_now,0),demand=scored.reduce((s,v)=>s+v.Demand,0);rows=[`${text('Période évaluée','Scored period')}: ${r.warmup+1}–${r.rows.length} (${r.scored_days} ${text('jours','days')})`,`Fill rate = ${fmt(served)} / ${fmt(demand)} = ${pct(r.fill_rate)}`,`${text('Dernier jour','Last day')}: ${text('stock net','net stock')} = ${fmt(r.rows.at(-1).On_hand)} − ${fmt(r.end_backlog)} = ${fmt(r.rows.at(-1).Net)}`,text('Le paiement des commandes et le coût de stockage sont calculés sur les jours évalués. Les commandes en transit sont prises en compte dans la position.','Ordering and holding costs are measured on scored days. Outstanding orders are included in inventory position.')];}
+ if(selected==='inventory'){const scored=r.rows.slice(r.warmup),served=scored.reduce((s,v)=>s+v.Served_now,0),demand=scored.reduce((s,v)=>s+v.Demand,0);rows=[`${text('Période évaluée','Scored period')}: ${r.warmup+1}–${r.rows.length} (${r.scored_days} ${text('jours','days')})`,`${text('Taux de service immédiat','Fill rate')} = ${fmt(served)} / ${fmt(demand)} = ${pct(r.fill_rate)}`,`${text('Dernier jour','Last day')}: ${text('stock net','net stock')} = ${fmt(r.rows.at(-1).On_hand)} − ${fmt(r.end_backlog)} = ${fmt(r.rows.at(-1).Net)}`,text('Le paiement des commandes et le coût de stockage sont calculés sur les jours évalués. Les commandes en transit sont prises en compte dans la position.','Ordering and holding costs are measured on scored days. Outstanding orders are included in inventory position.')];}
  if(selected==='production')rows=['level','chase'].map(key=>{const plan=r[key];return `${key==='level'?text('Plan constant','Level plan'):text('Plan adapté','Chase plan')} : ${text('détention','holding')} ${fmt(plan.holding)} € + ${text('variation','changes')} ${fmt(plan.changes)} € ; ${text('capacité respectée','capacity respected')} = ${fmt(plan.capacity_ok)} ; ${text('sans rupture','no shortage')} = ${fmt(plan.no_shortage)} → ${plan.feasible?fmt(plan.cost)+' €':text('non réalisable','infeasible')}`;});
  if(selected==='discount')rows=r.rows.map(v=>`c = ${fmt(v.Price)} ; h = ${fmt(p.rate)} × ${fmt(v.Price)} = ${fmt(v.h)} ; Q = ${v.Q} → CT = ${fmt(v.Purchase)} + ${fmt(v.Ordering)} + ${fmt(v.Holding)} = ${fmt(v.Total)} €`);
  if(selected==='sourcing')rows=[`Σw = 1 ; w = (${r.weights.map(v=>fmt(v,4)).join(' ; ')})`,`A : ${r.rows.map(v=>`${fmt(v.Weight)} × ${fmt(v.A)}`).join(' + ')} = ${fmt(r.scoreA,4)}`,`B : ${r.rows.map(v=>`${fmt(v.Weight)} × ${fmt(v.B)}`).join(' + ')} = ${fmt(r.scoreB,4)}`,`${text('Après la contrainte qualité, choix','After the quality constraint, choice')}: ${r.selected||text('aucun fournisseur admissible','no eligible supplier')}`];
  if(selected==='abc')rows=r.rows.map(v=>`${v.Item}: ${fmt(v.Price)} × ${fmt(v.Annual_demand)} = ${fmt(v.Value)} ; ${text('part','share')} ${pct(v.Share)} ; ${text('cumul','cumulative')} ${pct(v.Cumulative)} → ${v.Class}`);
  if(selected==='bullwhip')rows=r.comparison.map(v=>`${nice(v.Stage)}: Var = ${fmt(v.Variance,4)} ; Var / Var(${text('ventes','sales')}) = ${fmt(v.Ratio_to_sales,4)}`);
  if(selected==='network')rows=[`max(${p.cutting}, ${p.trims}) = ${r.ready}`,`${r.ready} + ${p.assembly} + ${p.delivery} = ${r.total}`,text('La somme des deux préparations compterait deux fois le temps où elles se déroulent ensemble.','Adding the two preparations would double-count the time when they run together.')];
- return `<div class="formula">${E(defs[selected].formula).replaceAll('\n','<br>')}</div><ol class="steps">${rows.map(s=>`<li>${E(s)}</li>`).join('')}</ol>`;
+ return `<div class="formula">${E(formulaFor(selected)).replaceAll('\n','<br>')}</div><ol class="steps">${rows.map(s=>`<li>${E(s)}</li>`).join('')}</ol>`;
 }
 function diagnostics(r,p){let s='';
  if(selected==='forecast'&&!r.comparison[0].N)s+=`<div class="alert">${text('Aucune date commune ne permet de comparer toutes les méthodes. Une prévision peut être calculée, mais sa précision ne peut pas être déduite de ce seul exemple.','No common target dates are available to compare every method. A forecast can be calculated, but its accuracy cannot be inferred from this example alone.')}</div>`;
@@ -110,6 +505,17 @@ function diagnostics(r,p){let s='';
  if(selected==='bullwhip'&&r.comparison[0].Ratio_to_sales===null)s+=`<div class="alert">${text('La variance des ventes est nulle : le ratio d’amplification est indéfini.','Sales variance is zero: the amplification ratio is undefined.')}</div>`;
  return s;
 }
+// Model validation errors carry both source languages. Translate them only for display.
+function parameterError(message){
+ if(!['vi','nl'].includes(ctx.lang)) return message;
+ const match=message.match(/: de (\d+) à 10000 valeurs/);
+ if(match)return ctx.lang==='vi'?'Cần từ '+match[1]+' đến 10000 giá trị.':'Voer '+match[1]+' tot 10000 waarden in.';
+ const tail=message.split(' / ').at(-1);
+ if(!words[tail])return message;
+ const raw=message.includes(': ')?message.split(': ')[0].split(' / ').at(-1):'';
+ const field=defs[selected].fields.find(f=>f.key===raw);
+ return (raw&&raw!=='spread < L '?(field?ctx.t(field.label):text(raw,raw))+' · ':'')+text(tail,tail);
+}
 function show(){const out=root.querySelector('#sim-results'),t=ctx.t,E=ctx.escape;try{
  const p=read(),r=compute(p);last=r;lastParams=p;
  let compare='';if(checkpoint&&checkpoint.module===selected){const a=Object.fromEntries(checkpoint.result.metrics.map(x=>[x.key,x.value]));compare=`<div class="card"><h3>${text('Comparer au scénario A mémorisé','Compare with saved scenario A')}</h3>${table(r.metrics.map(({key,value})=>({[text('Indicateur','Metric')]:nice(key),A:metricValue(key,a[key]),B:metricValue(key,value)})))}</div>`;}
@@ -120,7 +526,7 @@ function show(){const out=root.querySelector('#sim-results'),t=ctx.t,E=ctx.escap
  out.querySelector('#export-json').onclick=()=>ctx.download(`SCM_${selected}.json`,JSON.stringify({module:selected,parameters:p,result:r},null,2),'application/json');
  out.querySelector('#export-csv').onclick=()=>{const rows=r.rows||[],keys=Object.keys(rows[0]||{}),q=v=>'"'+String(v??'').replaceAll('"','""')+'"';ctx.download(`SCM_${selected}.csv`,'\ufeff'+[keys.map(q).join(','),...rows.map(row=>keys.map(k=>q(row[k])).join(','))].join('\r\n'),'text/csv;charset=utf-8');};
  out.querySelector('#export-svg').onclick=()=>{const svgs=Array.from(out.querySelectorAll('svg'));if(svgs.length===1)ctx.download(`SCM_${selected}.svg`,new XMLSerializer().serializeToString(svgs[0]),'image/svg+xml');else if(svgs.length){const combined=document.createElementNS('http://www.w3.org/2000/svg','svg');combined.setAttribute('xmlns','http://www.w3.org/2000/svg');combined.setAttribute('viewBox',`0 0 920 ${svgs.length*400}`);svgs.forEach((svg,i)=>{const clone=svg.cloneNode(true);clone.setAttribute('x','0');clone.setAttribute('y',String(i*400));clone.setAttribute('width','920');clone.setAttribute('height','380');combined.appendChild(clone);});ctx.download(`SCM_${selected}.svg`,new XMLSerializer().serializeToString(combined),'image/svg+xml');}};
- }catch(err){last=null;lastParams=null;out.innerHTML=`<div class="alert error" role="alert"><strong>${text('Vérifier les paramètres','Check the parameters')}</strong><p>${E(err.message)}</p></div>`;}}
+ }catch(err){last=null;lastParams=null;out.innerHTML=`<div class="alert error" role="alert"><strong>${text('Vérifier les paramètres','Check the parameters')}</strong><p>${E(parameterError(err.message))}</p></div>`;}}
 function fieldVisibility(){const v=key=>root.querySelector('#sim-'+key)?.value;const hide=(key,condition)=>{const field=root.querySelector(`[data-field="${key}"]`);if(field)field.hidden=condition;};
  if(selected==='forecast')hide('values',v('scenario')!=='custom');
  if(selected==='trend'){hide('values',v('mode')==='season');hide('quarters',v('mode')!=='season');hide('annual',v('mode')!=='season');}
