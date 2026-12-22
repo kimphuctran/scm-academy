@@ -1,6 +1,19 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SCM Academy | Decision Support Lab</title><style>
 :root{color-scheme:light;--ink:#172b3b;--muted:#547080;--line:#d7e3e5;--teal:#087f81;--nav:#133544;--bg:#edf3f3}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}header{background:var(--nav);color:#fff;padding:22px max(calc((100vw - 1200px)/2),20px)}header small{color:#b6dddd}h1{font-size:clamp(24px,3vw,34px);line-height:1.15;margin:7px 0}main{max-width:1230px;margin:auto;padding:20px;display:grid;grid-template-columns:1.4fr 1fr;gap:16px}.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:18px}h2{font-size:19px;margin:0 0 12px}h3{font-size:16px;margin:8px 0}.full{grid-column:1/-1}.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end}label{display:flex;flex-direction:column;font-size:13px;font-weight:600;gap:3px}input,select,button{font:inherit;border:1px solid #b5c8ca;border-radius:6px;padding:8px;background:white;color:var(--ink)}input{max-width:110px}button{cursor:pointer;font-weight:650}button.primary{background:var(--teal);color:white;border-color:var(--teal)}button:disabled{opacity:.5;cursor:default}.stats,.chain{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat,.node{padding:10px;background:#f4f8f8;border:1px solid var(--line);border-radius:8px}.stat b{font-size:23px;display:block}.stat span,.node small,.muted{color:var(--muted);font-size:13px}.node strong{font-size:21px;display:block}.node h3{margin:0 0 5px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}.hint{border-left:4px solid var(--teal);padding:10px;background:#eef8f7;margin:12px 0}.negative{border-color:#b9772a;background:#fff8e9}canvas{width:100%;height:230px}footer{max-width:1230px;margin:auto;color:var(--muted);padding:0 20px 20px}a{color:var(--teal)}@media(max-width:800px){main{grid-template-columns:1fr;padding:12px}.full{grid-column:auto}.chain{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
-</style></head><body><header><small>SCM Academy • Research laboratory</small><h1>Interactive supply chain decision support</h1><div>Compare your replenishment decisions with a counterfactual RL advisor.</div></header>
+</style><style>
+.kpt-picker{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:0 auto;max-width:1280px;padding:8px 16px;font:600 14px/1.4 system-ui,sans-serif;color:#173653}
+.kpt-picker select{font:inherit;text-transform:none;letter-spacing:normal;color:inherit;background:white;border:1px solid #8a9eae;border-radius:6px;min-height:36px;width:auto;max-width:100%;padding:5px 10px;cursor:pointer}
+.kpt-picker select:focus-visible{outline:3px solid #21909c;outline-offset:2px}
+@media print{.kpt-picker{display:none}}
+.panel,.stat,.controls>*,.node{min-width:0;overflow-wrap:anywhere}
+.panel{overflow-x:auto}
+.controls{flex-wrap:wrap}
+.controls select,.controls input{max-width:100%}
+@media(max-width:500px){main{grid-template-columns:minmax(0,1fr)}.panel{padding:12px}th,td{font-size:13px;padding:5px}}
+
+</style>
+</head><body>
+<label class="kpt-picker"><span>Language</span><select><option lang="en" value="en">English</option><option lang="fr" value="fr">Français</option><option lang="vi" value="vi">Tiếng Việt</option><option lang="nl" value="nl">Nederlands</option></select></label><header><small>SCM Academy • Research laboratory</small><h1>Interactive supply chain decision support</h1><div>Compare your replenishment decisions with a counterfactual RL advisor.</div></header>
 <main><section class="panel full"><div class="controls"><label>Scenario<select id="kind"><option value="nominal">Stable demand</option><option value="shift">Demand shift</option><option value="stress">Disruption + surge</option></select></label><label>Seed<input id="seed" type="number" value="2026" min="1"></label><label>Advice budget<input id="budget" type="number" value="10" min="0" max="60"></label><button id="restart">Start / reset exercise</button><button id="download">Export decision log</button></div><p class="muted" id="exercise"></p><div class="stats"><div class="stat"><span>Period</span><b id="period"></b></div><div class="stat"><span>Your total cost</span><b id="cost"></b></div><div class="stat"><span>On-time fill</span><b id="fill"></b></div><div class="stat"><span>Reference cost</span><b id="refcost"></b></div><div class="stat"><span>Advice accepted / budget</span><b id="left"></b></div><div class="stat"><span>Supplier capacity today</span><b id="cap"></b></div></div></section>
 <section class="panel"><h2>Supply chain state</h2><p class="muted">Orders flow retailer → distributor → manufacturer → source; products travel the opposite direction. Current demand is not yet known.</p><div class="chain" id="chain"></div><p>Demand forecast: <strong id="forecast"></strong> units / period</p><h2>Replenishment decision</h2><table><thead><tr><th>Quantity</th><th>Retailer</th><th>Distributor</th><th>Manufacturer</th></tr></thead><tbody><tr><td>Base-stock reference</td><td id="r0"></td><td id="r1"></td><td id="r2"></td></tr><tr><td>RL candidate</td><td id="a0"></td><td id="a1"></td><td id="a2"></td></tr><tr><td>Your order</td><td><input aria-label="Retailer order" id="q0" type="number" min="0" max="24"></td><td><input aria-label="Distributor order" id="q1" type="number" min="0" max="24"></td><td><input aria-label="Manufacturer order" id="q2" type="number" min="0" max="24"></td></tr></tbody></table><div class="controls" style="margin-top:12px"><button id="base">Use reference</button><button id="accept">Accept advice</button><button class="primary" id="step">Execute order & reveal demand</button></div><p class="muted">Manual choices remain unrestricted within 0–24 units. The budget limits acceptance of system advice, not decisions you make yourself.</p></section>
 <section class="panel"><h2>Counterfactual evidence</h2><div class="hint" id="advice"></div><table><thead><tr><th>Cost reduction</th><th>Estimated units</th></tr></thead><tbody id="evidence"></tbody></table><p class="muted">32 paired futures per model: nominal, lower demand, and demand surge with increased supply risk. Horizon up to 8 periods. Positive values favour RL. The worst score is the minimum of model-specific mean minus 1.645 standard errors; this is a screening heuristic, not a guarantee.</p><h3>Reflect before deciding</h3><div id="prompt"></div><div id="last" class="hint"></div></section>
@@ -26,4 +39,153 @@ function draw(){let c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx
 $('restart').onclick=reset;$('base').onclick=()=>setOrders(decision.q0);$('accept').onclick=()=>{setOrders(decision.q1);accepted=true};[0,1,2].forEach(j=>$('q'+j).oninput=()=>accepted=false);
 $('step').onclick=()=>{if(time>=T)return;let q=[0,1,2].map(j=>clip(Number($('q'+j).value)||0)),chosen=accepted&&decision.offer&&q.every((x,j)=>x===decision.q1[j]),d=demand[time],cap=caps[time];if(chosen)used++;let p=transition(S,q,d,cap),ref=transition(R,reference(R),d,cap);userCost+=p.cost;refCost+=ref.cost;served+=p.served;requested+=d;history.push({period:time+1,demand:d,capacity:cap,q0:q[0],q1:q[1],q2:q[2],reference:decision.q0.join('/'),candidate:decision.q1.join('/'),offered:decision.offer,accepted:chosen,mean:decision.ev.mean,lower:decision.ev.low,robust:decision.ev.robust,userCost,refCost,fill:served/Math.max(1,requested)});$('last').textContent='Demand: '+d+' · On-time units: '+p.served+' · Period cost: '+fmt(p.cost)+' · Reference cost: '+fmt(ref.cost);time++;render()};
 $('download').onclick=()=>{if(!history.length)return;let keys=Object.keys(history[0]),csv=[keys.join(','),...history.map(r=>keys.map(k=>r[k]).join(','))].join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='scm_decisions.csv';a.click();URL.revokeObjectURL(a.href)};reset();
-</script></body></html>
+</script><script>
+/* Local interface messages. # represents one value computed by the model. */
+(() => {
+  const names = {en:'English',fr:'Français',vi:'Tiếng Việt',nl:'Nederlands'};
+  const messages = {
+    "# paired futures per model: nominal, lower demand, and demand surge with increased supply risk. Horizon up to # periods. Positive values favour RL. The worst score is the minimum of model-specific mean minus # standard errors; this is a screening heuristic, not a guarantee.": ["# trajectoires appariées par modèle · scénario nominal, demande réduite, puis pic avec risque accru d’approvisionnement. Horizon maximal de # périodes. Un score positif favorise le RL. Le pire score est le minimum des moyennes par modèle diminuées de # erreurs types. Ce filtre ne garantit pas le résultat.", "# cặp tương lai cho mỗi mô hình · cơ sở, nhu cầu thấp và tăng vọt kèm rủi ro nguồn cung. Tối đa # kỳ. Giá trị dương ủng hộ RL. Điểm thấp nhất là giá trị nhỏ nhất của trung bình từng mô hình trừ # sai số chuẩn. Đây là quy tắc sàng lọc, không bảo đảm kết quả.", "# gepaarde toekomstpaden per model · nominaal, lagere vraag en piekvraag met hoger leveringsrisico. Horizon tot # perioden. Positieve waarden pleiten voor RL. De laagste score is het minimum van elk modelgemiddelde min # standaardfouten. Dit filter geeft geen garantie."],
+    "Accept advice": ["Accepter le conseil", "Chấp nhận gợi ý", "Advies aanvaarden"],
+    "Advice accepted / budget": ["Conseils acceptés / budget", "Gợi ý đã nhận / ngân sách", "Aanvaard advies / budget"],
+    "Advice budget": ["Budget de conseils", "Ngân sách gợi ý", "Adviesbudget"],
+    "Backorder (nominal)": ["Reliquats (nominal)", "Đơn tồn (cơ sở)", "Nalevering (nominaal)"],
+    "Base-stock reference": ["Stock de base", "Mốc tồn kho cơ sở", "Basisvoorraad"],
+    "Compare your cost, fill rate and interventions; repeat using the same seed and a different budget.": ["Comparez coûts, taux de service et interventions. Répétez à graine identique avec un autre budget.", "So sánh chi phí, tỷ lệ đáp ứng và can thiệp. Lặp lại với cùng hạt giống và ngân sách khác.", "Vergelijk kosten, leveringsgraad en ingrepen. Herhaal met dezelfde startwaarde en een ander budget."],
+    "Compare your replenishment decisions with a counterfactual RL advisor.": ["Comparez vos réapprovisionnements aux conseils contrefactuels d’un agent d’apprentissage par renforcement (RL).", "So sánh quyết định bổ sung hàng với gợi ý phản thực của hệ thống học tăng cường (RL).", "Vergelijk je aanvulbeslissingen met een adviseur die alternatieve uitkomsten berekent via reinforcement learning (RL)."],
+    "Complete": ["Terminé", "Hoàn tất", "Voltooid"],
+    "Cost reduction": ["Réduction du coût", "Giảm chi phí", "Kostenbesparing"],
+    "Counterfactual evidence": ["Analyse contrefactuelle", "Bằng chứng phản thực", "Contrafeitelijke analyse"],
+    "Cumulative cost chart": ["Courbe des coûts cumulés", "Biểu đồ chi phí tích lũy", "Cumulatieve kostengrafiek"],
+    "Cumulative cost versus the base-stock reference": ["Coût cumulé par rapport au stock de base", "Chi phí tích lũy so với chính sách tồn kho cơ sở", "Cumulatieve kosten tegenover de basisvoorraad"],
+    "Demand forecast:": ["Demande prévue", "Dự báo nhu cầu", "Vraagprognose"],
+    "Demand shift": ["Changement de demande", "Dịch chuyển nhu cầu", "Vraagverschuiving"],
+    "Demand: # · On-time units: # · Period cost: # · Reference cost: #": ["Demande # · Livré à temps # · Coût de la période # · Référence #", "Nhu cầu # · Số lượng đúng hạn # · Chi phí kỳ # · Chi phí tham chiếu #", "Vraag # · Op tijd geleverd # · Periodekosten # · Referentiekosten #"],
+    "Disruption + surge": ["Rupture et pic de demande", "Gián đoạn và tăng vọt", "Verstoring en piekvraag"],
+    "Distributor": ["Distributeur", "Nhà phân phối", "Distributeur"],
+    "Distributor order": ["Commande du distributeur", "Đơn nhà phân phối", "Bestelling distributeur"],
+    "Estimated units": ["Unités estimées", "Đơn vị ước tính", "Geschatte eenheden"],
+    "Execute order & reveal demand": ["Commander et révéler la demande", "Đặt hàng và xem nhu cầu", "Bestellen en vraag tonen"],
+    "Exercise #: protect service during a supply shortage and a demand surge.": ["Exercice # · maintenir le service face à une pénurie et un pic de demande.", "Bài # · bảo vệ mức phục vụ khi thiếu nguồn cung và nhu cầu tăng vọt.", "Oefening # · behoud de service bij schaarste en een vraagpiek."],
+    "Exercise #: respond to a persistent demand increase without amplifying orders.": ["Exercice # · réagir à une hausse durable de demande sans amplifier les commandes.", "Bài # · ứng phó nhu cầu tăng kéo dài mà không khuếch đại đơn hàng.", "Oefening # · reageer op aanhoudende vraaggroei zonder orders uit te vergroten."],
+    "Exercise #: stabilise service and avoid excess inventory under stationary demand.": ["Exercice # · stabiliser le service et éviter les excédents à demande stationnaire.", "Bài # · ổn định mức phục vụ và tránh tồn kho dư khi nhu cầu ổn định.", "Oefening # · stabiliseer service en voorkom overschotten bij stationaire vraag."],
+    "Exercise complete. Export the log and explain the cost and service differences.": ["Exercice terminé. Exportez le journal et expliquez les écarts de coût et de service.", "Hoàn tất bài tập. Xuất nhật ký và giải thích chênh lệch chi phí và mức phục vụ.", "Oefening voltooid. Exporteer het logboek en verklaar de verschillen in kosten en service."],
+    "Export decision log": ["Exporter le journal", "Xuất nhật ký quyết định", "Beslislogboek exporteren"],
+    "Holding (nominal)": ["Stockage (nominal)", "Lưu kho (cơ sở)", "Opslag (nominaal)"],
+    "In transit: #": ["En transit · #", "Đang vận chuyển · #", "Onderweg · #"],
+    "Inbound outstanding: #": ["Réceptions en attente · #", "Chờ nhận · #", "Nog te ontvangen · #"],
+    "Interactive supply chain decision support": ["Aide interactive à la décision logistique", "Hỗ trợ ra quyết định tương tác trong chuỗi cung ứng", "Interactieve beslissingsondersteuning in de toeleveringsketen"],
+    "Keep the reference: evidence does not justify an intervention.": ["Gardez la référence. Les résultats ne justifient pas d’intervention.", "Giữ phương án tham chiếu. Chưa đủ bằng chứng để can thiệp.", "Behoud de referentie. De gegevens rechtvaardigen geen ingreep."],
+    "Kim Phuc Tran · Synthetic simulation for research and training; not validated for operational deployment. No student data leave the browser.": ["Kim Phuc Tran · Simulation synthétique de recherche et de formation, sans validation opérationnelle. Les données étudiantes restent dans le navigateur.", "Kim Phuc Tran · Mô phỏng phục vụ nghiên cứu và đào tạo, chưa kiểm định để triển khai thực tế. Dữ liệu sinh viên chỉ lưu trong trình duyệt.", "Kim Phuc Tran · Synthetische simulatie voor onderzoek en opleiding, niet gevalideerd voor operationeel gebruik. Studentgegevens blijven in de browser."],
+    "Low demand score": ["Score de demande faible", "Điểm nhu cầu thấp", "Score lage vraag"],
+    "Manual choices remain unrestricted within #–# units. The budget limits acceptance of system advice, not decisions you make yourself.": ["Choix manuel libre entre # et # unités. Le budget limite les conseils acceptés, sans restreindre vos propres décisions.", "Bạn được tự chọn từ # đến # đơn vị. Ngân sách chỉ giới hạn số lần chấp nhận gợi ý, không giới hạn quyết định của bạn.", "Kies handmatig tussen # en # stuks. Het budget beperkt het aanvaarden van advies en laat je eigen beslissingen vrij."],
+    "Manufacturer": ["Fabricant", "Nhà sản xuất", "Fabrikant"],
+    "Manufacturer order": ["Commande du fabricant", "Đơn nhà sản xuất", "Bestelling fabrikant"],
+    "No demand has been revealed yet.": ["Demande encore inconnue.", "Chưa công bố nhu cầu.", "Nog geen vraag bekend."],
+    "Nominal score": ["Score nominal", "Điểm cơ sở", "Nominale score"],
+    "On hand": ["Disponible", "Sẵn có", "Op voorraad"],
+    "On-time fill": ["Service à temps", "Đáp ứng đúng hạn", "Op tijd geleverd"],
+    "Ordering (nominal)": ["Commande (nominal)", "Đặt hàng (cơ sở)", "Bestellen (nominaal)"],
+    "Orders flow retailer → distributor → manufacturer → source; products travel the opposite direction. Current demand is not yet known.": ["Les commandes vont du détaillant au distributeur, puis au fabricant et à la source. Les produits suivent le chemin inverse. La demande actuelle reste inconnue.", "Đơn hàng đi từ nhà bán lẻ → nhà phân phối → nhà sản xuất → nguồn cung. Sản phẩm đi ngược lại. Chưa biết nhu cầu hiện tại.", "Bestellingen lopen van winkelier via distributeur en fabrikant naar de bron. Producten gaan andersom. De huidige vraag is nog onbekend."],
+    "Period": ["Période", "Kỳ", "Periode"],
+    "Quantity": ["Quantité", "Số lượng", "Aantal"],
+    "RL candidate": ["Proposition RL", "Phương án RL", "RL-voorstel"],
+    "Recommend RL candidate: expected savings #; worst screening score #.": ["Proposition RL recommandée · économie attendue #, pire score #.", "Đề xuất phương án RL · tiết kiệm kỳ vọng #, điểm sàng lọc thấp nhất #.", "RL-voorstel aanbevolen · verwachte besparing #, laagste filterscore #."],
+    "Reference cost": ["Coût de référence", "Chi phí tham chiếu", "Referentiekosten"],
+    "Reflect before deciding": ["Avant de décider", "Suy nghĩ trước khi quyết định", "Denk na voor je beslist"],
+    "Replenishment decision": ["Décision de réapprovisionnement", "Quyết định bổ sung hàng", "Aanvulbeslissing"],
+    "Retailer": ["Détaillant", "Nhà bán lẻ", "Winkelier"],
+    "Retailer order": ["Commande du détaillant", "Đơn nhà bán lẻ", "Bestelling winkelier"],
+    "SCM Academy | Decision Support Lab": ["SCM Academy · Atelier d’aide à la décision", "SCM Academy · Thực hành hỗ trợ ra quyết định", "SCM Academy · Practicum beslissingsondersteuning"],
+    "SCM Academy • Research laboratory": ["SCM Academy • Laboratoire de recherche", "SCM Academy • Phòng nghiên cứu", "SCM Academy • Onderzoekslab"],
+    "Scenario": ["Scénario", "Kịch bản", "Scenario"],
+    "Seed": ["Graine", "Hạt giống", "Startwaarde"],
+    "Stable demand": ["Demande stable", "Nhu cầu ổn định", "Stabiele vraag"],
+    "Start / reset exercise": ["Démarrer / recommencer", "Bắt đầu / đặt lại", "Starten / herstellen"],
+    "Supplier capacity today": ["Capacité fournisseur du jour", "Năng lực cung ứng hôm nay", "Levercapaciteit vandaag"],
+    "Supply chain state": ["État de la chaîne logistique", "Trạng thái chuỗi cung ứng", "Status van de toeleveringsketen"],
+    "Surge / risk score": ["Score pic / risque", "Điểm tăng vọt / rủi ro", "Score piek / risico"],
+    "Total (nominal)": ["Total (nominal)", "Tổng (cơ sở)", "Totaal (nominaal)"],
+    "Unfilled downstream: #": ["Aval non servi · #", "Chưa giao cho bên sau · #", "Nog te leveren · #"],
+    "Use reference": ["Utiliser la référence", "Dùng tham chiếu", "Referentie gebruiken"],
+    "Which trade-off explains the recommendation? Look at the cost components and inventory position before accepting or changing the order.": ["Quel compromis explique le conseil ? Examinez les coûts et la position de stock avant d’accepter ou de modifier la commande.", "Đánh đổi nào giải thích gợi ý? Xem các thành phần chi phí và tình trạng tồn kho trước khi chấp nhận hoặc đổi đơn.", "Welke afweging verklaart het advies? Bekijk kostencomponenten en voorraadpositie voordat je de bestelling aanvaardt of wijzigt."],
+    "Worst score": ["Pire score", "Điểm thấp nhất", "Laagste score"],
+    "Your order": ["Votre commande", "Đơn của bạn", "Jouw bestelling"],
+    "Your path (teal) · Reference (grey). Both experience the same realised demand and source capacities.": ["Votre courbe (bleu-vert) · Référence (gris). Demande et capacités réalisées sont identiques.", "Phương án của bạn (xanh ngọc) · Tham chiếu (xám). Cả hai cùng có nhu cầu và năng lực nguồn cung thực tế như nhau.", "Jouw pad (blauwgroen) · Referentie (grijs). Beide krijgen dezelfde gerealiseerde vraag en broncapaciteit."],
+    "Your total cost": ["Coût total", "Tổng chi phí của bạn", "Jouw totale kosten"],
+    "units / period": ["unités / période", "đơn vị / kỳ", "stuks / periode"],
+    "Advice budget exhausted. Continue manually.": ["Budget de conseils épuisé. Continuez manuellement.", "Đã hết ngân sách gợi ý. Tiếp tục thủ công.", "Adviesbudget opgebruikt. Ga handmatig verder."]
+  };
+  const preference = 'kpt-lab-language';
+  const requested = new URL(location.href).searchParams.get('lang');
+  let saved;
+  try { saved = localStorage.getItem(preference); } catch {}
+  const languages = Object.keys(names);
+  let language = [requested, saved, 'en'].find(id => languages.includes(id));
+  const picker = document.querySelector('.kpt-picker select');
+  const label = document.querySelector('.kpt-picker span');
+  function choose() {
+    document.documentElement.lang = language;
+    picker.value = language;
+    label.textContent = ['Language','Langue','Ngôn ngữ','Taal'][languages.indexOf(language)];
+    visit(document.body); visit(document.querySelector("title"));
+  }
+  picker.addEventListener('change', () => {
+    language = picker.value;
+    try { localStorage.setItem(preference, language); } catch {}
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set('lang', language);
+      window.history.replaceState(window.history.state,'',url);
+    } catch {}
+    choose();
+  });
+  // Track English source text separately from displayed text, without recreating
+  // form controls or changing option values, model parameters or students' answers.
+  const source = new WeakMap();
+  const attrs = ['title','alt','placeholder','aria-label'];
+  function translate(text) {
+    if (language === 'en' || !text || !/[a-zA-Z]/.test(text)) return text;
+    const clean = text.trim().replace(/\s+/g,' ');
+    const values = [];
+    let key = clean.replace(/[−-]?\d+(?:[.,]\d+)*/g, n => {values.push(n);return '#';});
+    let token;
+    
+    const row = Object.hasOwn(messages,key) && messages[key];
+    if (!row) return text;
+    let pos = 0;
+    const result = row[languages.indexOf(language)-1].replace(/#/g, () => values[pos++]).replace(/@/g, () => token);
+    return text.replace(text.trim(), () => result);
+  }
+  function apply(node, attr) {
+    const current = attr ? node.getAttribute(attr) : node.data;
+    const info = source.get(node) || {};
+    const prev = info[attr];
+    const original = prev && prev.shown === current ? prev.original : current;
+    const shown = translate(original);
+    if (shown === current) return;
+    info[attr] = {original, shown};
+    source.set(node, info);
+    if (attr) node.setAttribute(attr, shown);
+    else node.data = shown;
+  }
+  function visit(node) {
+    if (node.nodeType === 3) { apply(node); return; }
+    if (node.nodeType !== 1 || node.matches('script,style,code,pre,textarea,noscript,.kpt-picker')) return;
+    for (const attr of attrs) if (node.hasAttribute(attr)) apply(node, attr);
+    if (node.tagName === 'OPTION' && !node.hasAttribute('value')) node.value = node.value;
+    for (const child of node.childNodes) visit(child);
+  }
+  const watcher = new MutationObserver(records => {
+    for (const record of records) {
+      if (!record.target.isConnected || record.target.parentElement?.closest('.kpt-picker,script,style,code,pre,textarea')) continue;
+      if (record.type === 'attributes') apply(record.target, record.attributeName);
+      else if (record.type === 'characterData') visit(record.target);
+      else for (const child of record.addedNodes) visit(child);
+    }
+  });
+  watcher.observe(document.body,{subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:attrs});
+  choose();
+})();
+
+</script>
+</body></html>
