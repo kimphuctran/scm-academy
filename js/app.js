@@ -1,14 +1,8 @@
 (function(){'use strict';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const supported=['fr','en','vi','nl'],key='kpt-lab-language';
+const supported=['en','fr','nl','vi'];
 const requested=new URL(location.href).searchParams.get('lang');
-let saved,legacy;
-try{saved=localStorage.getItem(key);legacy=localStorage.getItem('scm-language');}catch{}
-let lang=[requested,saved,legacy,'en'].find(code=>supported.includes(code)),page='home';
-function remember(){
- try{localStorage.setItem(key,lang);localStorage.setItem('scm-language',lang);}catch{}
-}
-if(supported.includes(requested))remember();
+let lang=supported.includes(requested)?requested:'en',page='home';
 const tr=v=>v&&typeof v==='object'?(v[lang]??v.en??v.fr??''):String(v??'');
 const tx=(fr,en,vi,nl)=>tr({fr,en,vi,nl});
 let toastTimer;const notify=s=>{const e=$('#toast');e.textContent=s;e.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove('show'),4500);};
@@ -35,7 +29,7 @@ try{if(window.google?.colab?.output)google.colab.output.setIframeHeight(1100,tru
 }
 function navigate(next){page=next;render();window.scrollTo({top:0,behavior:'auto'});$('#content').focus({preventScroll:true});}
 $('#language').onchange=e=>{if(!supported.includes(e.target.value))return;
- lang=e.target.value;remember();
+ lang=e.target.value;
  try{const url=new URL(location.href);url.searchParams.set('lang',lang);history.replaceState(history.state,'',url);}catch{}
  render();};$('#projection').onclick=()=>{document.documentElement.classList.toggle('projection');$('#projection').setAttribute('aria-pressed',document.documentElement.classList.contains('projection'));};$('#full-screen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(_){notify(tr({fr:'Utiliser le mode Projection ou ouvrir le fichier HTML dans un onglet séparé.',en:'Use Projector mode or open the HTML file in its own tab.',vi:"Dùng chế độ trình chiếu hoặc mở tệp HTML ở thẻ riêng.",nl:"Gebruik de presentatiemodus of open het HTML-bestand in een apart tabblad."}));}};
 window.SCMApp={navigate,render,getLanguage:()=>lang};render();

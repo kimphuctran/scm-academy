@@ -13,7 +13,7 @@
 
 </style>
 </head><body>
-<label class="kpt-picker"><span>Language</span><select><option lang="en" value="en">English</option><option lang="fr" value="fr">Français</option><option lang="vi" value="vi">Tiếng Việt</option><option lang="nl" value="nl">Nederlands</option></select></label><header><small>SCM Academy • Research laboratory</small><h1>Interactive supply chain decision support</h1><div>Compare your replenishment decisions with a counterfactual RL advisor.</div></header>
+<label class="kpt-picker"><span>Language</span><select><option lang="en" value="en">English</option><option lang="fr" value="fr">Français</option><option lang="nl" value="nl">Nederlands</option><option lang="vi" value="vi">Tiếng Việt</option></select></label><header><small>SCM Academy • Research laboratory</small><h1>Interactive supply chain decision support</h1><div>Compare your replenishment decisions with a counterfactual RL advisor.</div></header>
 <main><section class="panel full"><div class="controls"><label>Scenario<select id="kind"><option value="nominal">Stable demand</option><option value="shift">Demand shift</option><option value="stress">Disruption + surge</option></select></label><label>Seed<input id="seed" type="number" value="2026" min="1"></label><label>Advice budget<input id="budget" type="number" value="10" min="0" max="60"></label><button id="restart">Start / reset exercise</button><button id="download">Export decision log</button></div><p class="muted" id="exercise"></p><div class="stats"><div class="stat"><span>Period</span><b id="period"></b></div><div class="stat"><span>Your total cost</span><b id="cost"></b></div><div class="stat"><span>On-time fill</span><b id="fill"></b></div><div class="stat"><span>Reference cost</span><b id="refcost"></b></div><div class="stat"><span>Advice accepted / budget</span><b id="left"></b></div><div class="stat"><span>Supplier capacity today</span><b id="cap"></b></div></div></section>
 <section class="panel"><h2>Supply chain state</h2><p class="muted">Orders flow retailer → distributor → manufacturer → source; products travel the opposite direction. Current demand is not yet known.</p><div class="chain" id="chain"></div><p>Demand forecast: <strong id="forecast"></strong> units / period</p><h2>Replenishment decision</h2><table><thead><tr><th>Quantity</th><th>Retailer</th><th>Distributor</th><th>Manufacturer</th></tr></thead><tbody><tr><td>Base-stock reference</td><td id="r0"></td><td id="r1"></td><td id="r2"></td></tr><tr><td>RL candidate</td><td id="a0"></td><td id="a1"></td><td id="a2"></td></tr><tr><td>Your order</td><td><input aria-label="Retailer order" id="q0" type="number" min="0" max="24"></td><td><input aria-label="Distributor order" id="q1" type="number" min="0" max="24"></td><td><input aria-label="Manufacturer order" id="q2" type="number" min="0" max="24"></td></tr></tbody></table><div class="controls" style="margin-top:12px"><button id="base">Use reference</button><button id="accept">Accept advice</button><button class="primary" id="step">Execute order & reveal demand</button></div><p class="muted">Manual choices remain unrestricted within 0–24 units. The budget limits acceptance of system advice, not decisions you make yourself.</p></section>
 <section class="panel"><h2>Counterfactual evidence</h2><div class="hint" id="advice"></div><table><thead><tr><th>Cost reduction</th><th>Estimated units</th></tr></thead><tbody id="evidence"></tbody></table><p class="muted">32 paired futures per model: nominal, lower demand, and demand surge with increased supply risk. Horizon up to 8 periods. Positive values favour RL. The worst score is the minimum of model-specific mean minus 1.645 standard errors; this is a screening heuristic, not a guarantee.</p><h3>Reflect before deciding</h3><div id="prompt"></div><div id="last" class="hint"></div></section>
@@ -115,12 +115,9 @@ $('download').onclick=()=>{if(!history.length)return;let keys=Object.keys(histor
     "units / period": ["unités / période", "đơn vị / kỳ", "stuks / periode"],
     "Advice budget exhausted. Continue manually.": ["Budget de conseils épuisé. Continuez manuellement.", "Đã hết ngân sách gợi ý. Tiếp tục thủ công.", "Adviesbudget opgebruikt. Ga handmatig verder."]
   };
-  const preference = 'kpt-lab-language';
   const requested = new URL(location.href).searchParams.get('lang');
-  let saved;
-  try { saved = localStorage.getItem(preference); } catch {}
   const languages = Object.keys(names);
-  let language = [requested, saved, 'en'].find(id => languages.includes(id));
+  let language = languages.includes(requested) ? requested : 'en';
   const picker = document.querySelector('.kpt-picker select');
   const label = document.querySelector('.kpt-picker span');
   function choose() {
@@ -131,7 +128,6 @@ $('download').onclick=()=>{if(!history.length)return;let keys=Object.keys(histor
   }
   picker.addEventListener('change', () => {
     language = picker.value;
-    try { localStorage.setItem(preference, language); } catch {}
     try {
       const url = new URL(location.href);
       url.searchParams.set('lang', language);

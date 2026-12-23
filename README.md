@@ -33,7 +33,8 @@ python -m http.server 8000
 ```
 
 Open http://localhost:8000. The interface starts with safety stock and reorder
-point calculations in English; French is also available.
+point calculations in English. The language menu lists English, French, Dutch
+and Vietnamese. Only an explicit language link overrides the English default.
 
 ## Modules
 
