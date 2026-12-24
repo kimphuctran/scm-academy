@@ -1,5 +1,7 @@
 # SCM Academy
 
+**English** · [Français](README.fr.md) · [Nederlands](README.nl.md) · [Tiếng Việt](README.vi.md)
+
 **Kim Phuc Tran**
 
 An interactive, browser-based supply chain management laboratory for learning,
@@ -35,6 +37,10 @@ python -m http.server 8000
 Open http://localhost:8000. The interface starts with safety stock and reorder
 point calculations in English. The language menu lists English, French, Dutch
 and Vietnamese. Only an explicit language link overrides the English default.
+
+## Try a higher service target
+
+In **Safety stock and service**, keep the initial demand (68 units per day, standard deviation 4), the three-day lead time, independent days and seed 7. Raise the cycle service target from 95% to 99%. The reorder point moves from 216 to 221 units. Why does it rise by five units when expected demand over three days stays at 204?
 
 ## Modules
 

@@ -1,5 +1,7 @@
 # Budgeted Counterfactual Reinforcement Learning (BCRL) for interactive SCM
 
+**English** · [Français](README.fr.md) · [Nederlands](README.nl.md) · [Tiếng Việt](README.vi.md)
+
 **Kim Phuc Tran** — research artefact associated with *Budgeted Counterfactual Reinforcement Learning for Interactive Supply Chain Decision Support*.
 
 **Status: Under review.**
@@ -9,6 +11,10 @@ The project extends SCM Academy with a conservation-preserving three-echelon inv
 ## Interactive exercise
 
 Open [interactive_rl.html](exercises/interactive_rl.html) in a modern browser after downloading or cloning the repository. No server, network or dependencies are required. Stable demand, shift and disruption scenarios are included. Learners can compare the reference order and learned candidate, inspect model-specific cost evidence, accept optional advice or make manual decisions, and export the decision log. The browser uses its own seeded scenario generator and rounded weights; its paths are not bit-identical to the Python benchmark.
+
+### Try two advice budgets
+
+Select **Disruption + surge** and seed 2026. Run the exercise with an advice budget of 0, then restart with the same seed and a budget of 10. Follow the reference order whenever no advice is accepted. Export both logs. Did accepting advice change the fill rate, the cost or both? The budget counts accepted recommendations. Manual decisions remain available.
 
 ## Reproduce the experiments
 
