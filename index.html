@@ -138,10 +138,19 @@ body.teaching-view:not(.static-export) .topbar{flex-wrap:wrap}
  .teaching-view .answer-row input{min-width:0}
  .teaching-view .field input[type=file]{width:100%}
 }
-</style></head><body>
+</style>
+<style>
+.lab-brief{box-sizing:border-box;min-width:0;max-width:100%;margin:1rem 0;padding:.75rem 1rem;border-inline-start:4px solid #177269;border-radius:0 .45rem .45rem 0;background:#edf7f4;color:#163d3b;font:normal .95rem/1.48 system-ui,sans-serif;text-align:start;overflow-wrap:anywhere;letter-spacing:normal;text-transform:none;grid-column:1/-1}
+.lab-brief .lab-step+.lab-step{margin-top:.28rem}
+.lab-brief .lab-label{font-weight:700;color:#125b53;margin-inline-end:.42em}
+.lab-brief[hidden],html:not(:lang(en)) .lab-brief [lang=en],html:not(:lang(fr)) .lab-brief [lang=fr],html:not(:lang(nl)) .lab-brief [lang=nl],html:not(:lang(vi)) .lab-brief [lang=vi]{display:none}
+@media(max-width:540px){.lab-brief{padding:.65rem .75rem;margin:.75rem 0}}
+</style>
+<style>.static-export .lab-brief{display:none}body:not(.static-export) #content>.card>.sim-description{display:none}</style>
+</head><body>
 <a class="skip-link" href="#content">Skip to content</a>
 <div class="app-shell"><aside class="sidebar"><div class="brand"><span class="brand-mark">SCM</span><div>SUPPLY CHAIN<br><small>Kim Phuc Tran</small></div></div><div class="sidebar-label" id="nav-label">YOUR LEARNING SPACE</div><nav id="navigation" aria-label="Main navigation"></nav><div class="sidebar-foot"><span class="online-dot"></span><span id="offline-label">Works offline</span><p id="sidebar-tip">Observe. Try. Understand.<br>Repeat with new data.</p></div></aside>
 <div class="workspace"><header class="topbar"><div><span class="eyebrow" id="course-label">SUPPLY CHAIN I · INTERACTIVE PRACTICE</span><span class="course-badge" id="course-badge">EN / FR / NL / VI</span></div><div class="toolbar"><label class="sr-only" for="language">Language</label><select id="language"><option value="en" lang="en">English</option><option value="fr" lang="fr">Français</option><option value="nl" lang="nl">Nederlands</option><option value="vi" lang="vi">Tiếng Việt</option></select><button class="btn btn-outline" id="projection" aria-pressed="false">Projector mode</button><button class="btn btn-outline" id="full-screen" title="Full screen">⛶</button></div></header><main id="content" tabindex="-1"></main><footer id="app-footer">SCM · Interactive laboratory · Calculate, check, interpret</footer></div></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="js/bank.js"></script><script src="js/models.js"></script><script src="js/learning.js"></script><script src="js/simulations.js"></script><script src="js/app.js"></script>
+<script src="js/bank.js"></script><script src="js/models.js"></script><script src="js/learning.js"></script><script src="js/simulations.js?v=lab-guide-2"></script><script src="js/app.js"></script>
 <script src="js/start.js"></script></body></html>

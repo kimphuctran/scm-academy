@@ -367,6 +367,213 @@ const words = {
   "integer outside allowed range.": ["số nguyên ngoài phạm vi cho phép.", "geheel getal buiten toegestaan bereik."]
 };
 const bi=(fr,en)=>({fr,en,vi:words[en]?.[0]??en,nl:words[en]?.[1]??en}), num=(key,fr,en,value,min=0,max=1000000,step=1)=>({key,label:bi(fr,en),value,min,max,step,type:'number'}),txt=(key,fr,en,value)=>({key,label:bi(fr,en),value,type:'text'}),range=(key,fr,en,value,min,max,step=1)=>({...num(key,fr,en,value,min,max,step),type:'range'}),select=(key,fr,en,value,options)=>({key,label:bi(fr,en),value,options,type:'select'});
+const guideLabels={"en": ["Purpose", "Practical objective", "Why it matters"], "fr": ["But", "Objectif pratique", "Enjeu"], "nl": ["Doel", "Leerdoel", "Waarom dit telt"], "vi": ["Mục đích", "Mục tiêu thực hành", "Ý nghĩa"]};
+const guidedTasks={
+  "forecast": {
+    "en": [
+      "Select a level shift. Compare moving averages over 2 and 6 periods.",
+      "A longer window smooths noise but can delay replenishment after a sudden change."
+    ],
+    "fr": [
+      "Choisissez une rupture de niveau et comparez les moyennes sur 2 et 6 périodes.",
+      "Une fenêtre longue atténue le bruit mais peut retarder le réassort après une rupture."
+    ],
+    "nl": [
+      "Kies een niveauverschuiving. Vergelijk gemiddelden over 2 en 6 perioden.",
+      "Een langer venster dempt ruis maar kan de bevoorrading na een omslag vertragen."
+    ],
+    "vi": [
+      "Chọn chuỗi có thay đổi mức. So sánh trung bình trượt 2 và 6 kỳ.",
+      "Cửa sổ dài làm giảm nhiễu nhưng có thể khiến việc bổ sung hàng bị chậm sau biến động."
+    ]
+  },
+  "trend": {
+    "en": [
+      "Select quarterly indices and double the annual forecast.",
+      "The quarterly quantities change, while the seasonal shares stay fixed."
+    ],
+    "fr": [
+      "Choisissez les indices trimestriels et doublez la prévision annuelle.",
+      "Les quantités trimestrielles changent, les parts saisonnières restent fixes."
+    ],
+    "nl": [
+      "Kies kwartaalindices en verdubbel de jaarprognose.",
+      "De kwartaalaantallen veranderen, de seizoensaandelen blijven gelijk."
+    ],
+    "vi": [
+      "Chọn chỉ số theo quý và tăng gấp đôi dự báo năm.",
+      "Số lượng theo quý thay đổi nhưng tỷ trọng theo mùa giữ nguyên."
+    ]
+  },
+  "eoq": {
+    "en": [
+      "In EOQ mode, double annual demand and compare the two optimal quantities.",
+      "The square-root rule means orders grow more slowly than demand."
+    ],
+    "fr": [
+      "En mode EOQ, doublez la demande annuelle et comparez les deux quantités optimales.",
+      "La taille du lot augmente avec la racine carrée de la demande."
+    ],
+    "nl": [
+      "Verdubbel in de EOQ-modus de jaarvraag. Vergelijk de optimale bestelhoeveelheden.",
+      "De bestelhoeveelheid groeit met de wortel van de vraag."
+    ],
+    "vi": [
+      "Trong mô hình EOQ, tăng gấp đôi nhu cầu năm rồi so sánh hai lượng đặt tối ưu.",
+      "Lượng đặt hàng tăng theo căn bậc hai của nhu cầu."
+    ]
+  },
+  "safety": {
+    "en": [
+      "Keep the seed fixed and switch from independent to correlated days. Compare coverage.",
+      "If demand stays high for several days, the original buffer may fall short."
+    ],
+    "fr": [
+      "À graine fixe, passez de jours indépendants à des jours corrélés. Comparez la couverture.",
+      "Si la demande reste forte plusieurs jours, le stock de sécurité initial peut manquer."
+    ],
+    "nl": [
+      "Wissel bij dezelfde startwaarde van onafhankelijke naar gecorreleerde dagen. Vergelijk de dekking.",
+      "Bij meerdere dagen hoge vraag kan de oorspronkelijke buffer te klein zijn."
+    ],
+    "vi": [
+      "Giữ hạt giống, chuyển từ các ngày độc lập sang các ngày có tương quan. So sánh độ phủ.",
+      "Khi nhu cầu cao kéo dài nhiều ngày, mức dự trữ ban đầu có thể không đủ."
+    ]
+  },
+  "inventory": {
+    "en": [
+      "Keep Q fixed. Raise R and compare shortages on the same demand path.",
+      "Ordering earlier can protect service while increasing stock on hand."
+    ],
+    "fr": [
+      "Gardez Q fixe. Augmentez R et comparez les ruptures pour la même demande.",
+      "Commander plus tôt peut améliorer le service et augmenter le stock disponible."
+    ],
+    "nl": [
+      "Houd Q vast. Verhoog R en vergelijk tekorten bij hetzelfde vraagverloop.",
+      "Eerder bestellen kan de service verbeteren en de voorraad vergroten."
+    ],
+    "vi": [
+      "Giữ Q, tăng R và so sánh số lần thiếu hàng trên cùng chuỗi nhu cầu.",
+      "Đặt hàng sớm hơn có thể cải thiện mức phục vụ đồng thời tăng tồn kho."
+    ]
+  },
+  "production": {
+    "en": [
+      "Reduce period capacity from 140 to 110. Compare feasibility before cost.",
+      "A low-cost plan is of little use if peak production exceeds capacity."
+    ],
+    "fr": [
+      "Réduisez la capacité de 140 à 110. Vérifiez la faisabilité avant de comparer les coûts.",
+      "Un plan économique reste inexécutable si son pic de production dépasse la capacité."
+    ],
+    "nl": [
+      "Verlaag de capaciteit van 140 naar 110. Toets eerst de haalbaarheid en vergelijk dan de kosten.",
+      "Een goedkoop plan is onuitvoerbaar als de productiepiek de capaciteit overschrijdt."
+    ],
+    "vi": [
+      "Giảm công suất mỗi kỳ từ 140 còn 110. Kiểm tra tính khả thi trước khi so sánh chi phí.",
+      "Kế hoạch có chi phí thấp vẫn không thể thực hiện nếu sản lượng đỉnh vượt công suất."
+    ]
+  },
+  "discount": {
+    "en": [
+      "Raise the annual holding rate and check which price tier wins.",
+      "Savings per item can vanish when larger batches sit in stock."
+    ],
+    "fr": [
+      "Augmentez le taux de détention annuel et relevez le palier retenu.",
+      "Le stockage d’un lot plus grand peut absorber la remise obtenue."
+    ],
+    "nl": [
+      "Verhoog het jaarlijkse voorraadkostenpercentage. Welke prijsschijf wint?",
+      "Extra voorraadkosten bij grotere partijen kunnen de korting tenietdoen."
+    ],
+    "vi": [
+      "Tăng tỷ lệ chi phí lưu kho hằng năm và kiểm tra bậc giá được chọn.",
+      "Chi phí giữ lô hàng lớn có thể làm mất lợi ích của chiết khấu."
+    ]
+  },
+  "bullwhip": {
+    "en": [
+      "Switch to shared final sales without changing the seed. Compare upstream variability.",
+      "A high variance ratio signals that production sees larger swings than customers create."
+    ],
+    "fr": [
+      "Partagez les ventes finales sans changer la graine. Comparez la variabilité en amont.",
+      "Un rapport de variances élevé signale une amplification des fluctuations côté production."
+    ],
+    "nl": [
+      "Deel de eindverkoop bij dezelfde startwaarde. Vergelijk de variatie stroomopwaarts.",
+      "Een hoge variantieverhouding wijst op sterkere schommelingen bij de producent."
+    ],
+    "vi": [
+      "Bật chia sẻ doanh số cuối chuỗi và giữ nguyên hạt giống. So sánh biến động ở thượng nguồn.",
+      "Tỷ số phương sai lớn báo hiệu sản xuất phải chịu dao động mạnh hơn nhu cầu thực."
+    ]
+  },
+  "sourcing": {
+    "en": [
+      "Raise minimum quality from 4 to 5. Compare the scores and the eligible suppliers.",
+      "A good overall score cannot compensate for a failed mandatory criterion."
+    ],
+    "fr": [
+      "Relevez le minimum de qualité de 4 à 5. Comparez les notes et les fournisseurs admissibles.",
+      "Une bonne note globale ne compense pas le non-respect d’une exigence obligatoire."
+    ],
+    "nl": [
+      "Verhoog de minimale kwaliteit van 4 naar 5. Vergelijk de scores en de toegelaten leveranciers.",
+      "Een hoge totaalscore compenseert geen tekort op een verplichte eis."
+    ],
+    "vi": [
+      "Nâng điểm chất lượng tối thiểu từ 4 lên 5. So sánh điểm và danh sách đủ điều kiện.",
+      "Điểm tổng hợp cao không bù được việc thiếu một điều kiện bắt buộc."
+    ]
+  },
+  "abc": {
+    "en": [
+      "Change the last annual quantity from 700 to 9000. Keep prices fixed and rank the items again.",
+      "A low-priced item can deserve close control when volume is high."
+    ],
+    "fr": [
+      "Passez la dernière quantité annuelle de 700 à 9 000. Gardez les prix et refaites le classement.",
+      "Un article bon marché consommé en volume peut justifier un suivi étroit."
+    ],
+    "nl": [
+      "Verhoog de laatste jaarhoeveelheid van 700 naar 9000. Houd de prijzen vast en vergelijk de rangorde.",
+      "Een goedkoop artikel kan door een groot volume extra aandacht vragen."
+    ],
+    "vi": [
+      "Đổi lượng tiêu thụ năm của mặt hàng cuối từ 700 lên 9.000. Giữ nguyên giá và xếp hạng lại.",
+      "Mặt hàng giá thấp vẫn có thể cần theo dõi sát khi lượng tiêu thụ lớn."
+    ]
+  },
+  "network": {
+    "en": [
+      "Shorten cutting by one day, reset, then shorten trims by one day. Compare delivery dates.",
+      "Assembly waits for the slower branch. Saving time on the other branch may have no effect."
+    ],
+    "fr": [
+      "Gagnez un jour sur la coupe, réinitialisez, puis gagnez un jour sur les accessoires. Comparez les dates de livraison.",
+      "L’assemblage attend la branche la plus lente. Accélérer l’autre peut rester sans effet."
+    ],
+    "nl": [
+      "Verkort eerst het knippen met één dag. Herstel de waarden en verkort de fournituren met één dag. Vergelijk de levertijden.",
+      "Montage wacht op de traagste tak. De andere versnellen helpt dan niet."
+    ],
+    "vi": [
+      "Rút ngắn khâu cắt một ngày, đặt lại rồi rút ngắn khâu chuẩn bị phụ liệu một ngày. So sánh thời điểm giao hàng.",
+      "Khâu lắp ráp phải chờ nhánh chậm hơn. Rút ngắn nhánh còn lại có thể không thay đổi thời điểm giao."
+    ]
+  }
+};
+function studyGuide(key,lang,goal,escape){
+  const steps=[goal,...guidedTasks[key][lang]];
+  return '<div class="lab-brief">'+steps.map((step,i)=>
+    '<div class="lab-step"><span class="lab-label">'+escape(guideLabels[lang][i])+'</span>'+escape(step)+'</div>'
+  ).join('')+'</div>';
+}
 const defs={
 forecast:{title:bi('Prévoir la demande','Forecast demand'),desc:bi('Déplacer la fenêtre du passé et comparer les erreurs sur les mêmes dates.','Move the historical window and compare errors on identical target dates.'),fields:[select('scenario','Jeu de données','Data set','trend',[['trend','Tendance','Trend'],['stable','Stable','Stable'],['season','Saisonnalité','Seasonality'],['step','Rupture de niveau','Level shift'],['july','DS · juillet','Exam · July'],['december','DS · décembre','Exam · December'],['custom','Mes données','My data']]),txt('values','Demandes : ancien → récent','Demand: oldest → newest','40 44 50 52 48 55 60 62'),range('window','Fenêtre SMA (périodes)','SMA window (periods)',3,1,12),txt('weights','Poids WMA : récent → ancien','WMA weights: newest → oldest','0.60 0.28 0.12'),range('alpha','Réactivité du niveau α','Level responsiveness α',.25,0,1,.05),range('beta','Réactivité de la pente β','Slope responsiveness β',.2,0,1,.05),num('seed','Graine aléatoire','Random seed',7,1,9999)],formula:'SMA = somme des n dernières demandes / n\nWMA = Σ wⱼ yₜ₋ⱼ₊₁ ; Σ wⱼ = 1\nFₜ₊₁ = Fₜ + α(yₜ − Fₜ)',question:bi('Une prévision plus élevée est-elle plus précise ? Pourquoi augmenter n rend-il la prévision moins réactive ?','Is a higher forecast more accurate? Why does a larger n make the forecast less responsive?'),note:bi('Les valeurs futures ne sont jamais utilisées. MAE et RMSE sont comparés sur les mêmes dates après initialisation. Un historique de trois valeurs ne permet pas de juger toutes les méthodes.','Future observations are never used. MAE and RMSE use common dates after initialisation. Three observations cannot assess all methods.')},
 trend:{title:bi('Tendance et saisonnalité','Trend and seasonality'),desc:bi('Passer des observations à une pente ou à quatre indices saisonniers.','Turn observations into a slope or four seasonal indices.'),fields:[select('mode','Méthode','Method','trend',[['trend','Droite de tendance','Trend line'],['season','Indices trimestriels','Quarterly indices']]),txt('values','Série chronologique','Time series','12 14 16 18'),txt('quarters','Trimestres : année 1, année 2…','Quarters: year 1, year 2…','80 120 160 40 100 150 200 50'),num('annual','Prévision annuelle (unités)','Annual forecast (units)',600,0)],formula:'b = Σ(t − t̄)(y − ȳ) / Σ(t − t̄)² ; a = ȳ − b t̄\nSⱼ = moyenne des ratios yₐⱼ / moyenne de l’année a\nFⱼ = (prévision annuelle / 4) × Sⱼ',question:bi('Si le total annuel change, les indices saisonniers doivent-ils changer ?','Must seasonal indices change when the annual forecast changes?'),note:bi('R² mesure l’ajustement historique, pas la précision future ni une causalité. Les indices répartissent un total annuel donné séparément.','R² measures historical fit, not future accuracy or causality. Seasonal indices allocate an independently supplied annual total.')},
@@ -533,7 +740,7 @@ function fieldVisibility(){const v=key=>root.querySelector('#sim-'+key)?.value;c
  if(selected==='eoq')hide('p',v('mode')!=='epq');
  if(selected==='safety'){hide('rho',v('mode')!=='ar');hide('spread',v('mode')!=='variable');}
 }
-function render(container,context){ctx=context;root=container;const t=ctx.t,E=ctx.escape,d=defs[selected];root.innerHTML=`<div class="page-heading"><div><div class="eyebrow">${text('OBSERVER · CALCULER · INTERPRÉTER','OBSERVE · CALCULATE · INTERPRET')}</div><h1>${text('Le laboratoire SCM','The SCM laboratory')}</h1><p>${text('Onze ateliers pour rendre les formules concrètes. Changer une seule donnée, anticiper l’effet, puis vérifier.','Eleven workshops to make formulas concrete. Change one input, predict the effect, then check.')}</p></div><span class="chip">11 ${text('ateliers','workshops')}</span></div><div class="card"><label class="field"><span>${text('Choisir un atelier','Choose a workshop')}</span><select id="sim-module">${Object.entries(defs).map(([id,obj],i)=>`<option value="${id}" ${id===selected?'selected':''}>${String(i+1).padStart(2,'0')} · ${E(t(obj.title))}</option>`).join('')}</select></label><p class="muted" style="margin:16px 0 22px">${E(t(d.desc))}</p><div class="parameter-grid">${d.fields.map(field).join('')}</div><div class="toolbar" style="margin-top:24px"><button class="btn btn-primary" id="sim-run">${text('Calculer et visualiser','Calculate and visualise')}</button><button class="btn btn-outline" id="sim-reset">${text('Réinitialiser','Reset')}</button><label class="small"><input type="checkbox" id="sim-auto" checked> ${text('Actualisation automatique','Auto update')}</label></div></div><div id="sim-results" aria-live="polite"></div>`;
+function render(container,context){ctx=context;root=container;const t=ctx.t,E=ctx.escape,d=defs[selected];root.innerHTML=`<div class="page-heading"><div><div class="eyebrow">${text('OBSERVER · CALCULER · INTERPRÉTER','OBSERVE · CALCULATE · INTERPRET')}</div><h1>${text('Le laboratoire SCM','The SCM laboratory')}</h1><p>${text('Onze ateliers pour rendre les formules concrètes. Changer une seule donnée, anticiper l’effet, puis vérifier.','Eleven workshops to make formulas concrete. Change one input, predict the effect, then check.')}</p></div><span class="chip">11 ${text('ateliers','workshops')}</span></div><div class="card"><label class="field"><span>${text('Choisir un atelier','Choose a workshop')}</span><select id="sim-module">${Object.entries(defs).map(([id,obj],i)=>`<option value="${id}" ${id===selected?'selected':''}>${String(i+1).padStart(2,'0')} · ${E(t(obj.title))}</option>`).join('')}</select></label><p class="muted sim-description" style="margin:16px 0 22px">${E(t(d.desc))}</p>${studyGuide(selected,ctx.lang,t(d.desc),E)}<div class="parameter-grid">${d.fields.map(field).join('')}</div><div class="toolbar" style="margin-top:24px"><button class="btn btn-primary" id="sim-run">${text('Calculer et visualiser','Calculate and visualise')}</button><button class="btn btn-outline" id="sim-reset">${text('Réinitialiser','Reset')}</button><label class="small"><input type="checkbox" id="sim-auto" checked> ${text('Actualisation automatique','Auto update')}</label></div></div><div id="sim-results" aria-live="polite"></div>`;
  root.querySelector('#sim-module').onchange=e=>{try{read();}catch(_){}selected=e.target.value;checkpoint=null;render(root,ctx);};root.querySelector('#sim-run').onclick=show;root.querySelector('#sim-reset').onclick=()=>{delete states[selected];checkpoint=null;render(root,ctx);};
  d.fields.forEach(f=>{const e=root.querySelector('#sim-'+f.key);e.oninput=()=>{const output=root.querySelector('#out-'+f.key);if(output)output.textContent=f.key==='service'?pct(Number(e.value)):fmt(Number(e.value),3);};e.onchange=()=>{fieldVisibility();if(root.querySelector('#sim-auto').checked)show();};});fieldVisibility();show();}
 window.SCMSimulations={render,defs,getLast:()=>last,getParameters:()=>lastParams,compute,computeFor:(name,p)=>compute(p,name)};
