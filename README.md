@@ -68,6 +68,12 @@ node tests/models.test.js
 These tests verify representative calculations and deterministic simulation
 behavior. No external dependencies are required.
 
+## Project history
+
+I drew on my research and teaching in 2016–2023 to explore a practical supply chain question. In the simulation I prepared and shared in 2026–2027, students raise the service target and measure how much extra stock they need.
+
+— Kim Phuc Tran
+
 ## Research extension: budgeted counterfactual RL
 
 **Budgeted Counterfactual Reinforcement Learning for Interactive Supply Chain Decision Support** — Kim Phuc Tran.
