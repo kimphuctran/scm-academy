@@ -142,7 +142,9 @@ body.teaching-view:not(.static-export) .topbar{flex-wrap:wrap}
 <style>
 .lab-brief{box-sizing:border-box;min-width:0;max-width:100%;margin:1rem 0;padding:.75rem 1rem;border-inline-start:4px solid #177269;border-radius:0 .45rem .45rem 0;background:#edf7f4;color:#163d3b;font:normal .95rem/1.48 system-ui,sans-serif;text-align:start;overflow-wrap:anywhere;letter-spacing:normal;text-transform:none;grid-column:1/-1}
 .lab-brief .lab-step+.lab-step{margin-top:.28rem}
-.lab-brief .lab-label{font-weight:700;color:#125b53;margin-inline-end:.42em}
+:root{--lab-heading:#226E93}
+main :is(h2,h3,h4,summary,.eyebrow):not(.alert *,.success *,.error *,.warning *,.answer-result *,button *,a *),#course-label{color:var(--lab-heading)}
+.lab-brief .lab-label{font-weight:700;color:var(--lab-heading);margin-inline-end:.42em}
 .lab-brief[hidden],html:not(:lang(en)) .lab-brief [lang=en],html:not(:lang(fr)) .lab-brief [lang=fr],html:not(:lang(nl)) .lab-brief [lang=nl],html:not(:lang(vi)) .lab-brief [lang=vi]{display:none}
 @media(max-width:540px){.lab-brief{padding:.65rem .75rem;margin:.75rem 0}}
 </style>
